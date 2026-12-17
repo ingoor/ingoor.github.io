@@ -1,0 +1,3507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hebrew Typing Trainer</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f4f5f7; --panel: #ffffff; --panel-2: #f3f4f7; --text: #1b1e23; --muted: #9aa1ab; --subtle: #5b626d; --border: #d5d9e0;
+  --accent: #2f5bd3; --accent-text: #ffffff; --ring: rgba(47, 91, 211, .28);
+  --hl-bg: #ffe14d; --hl-text: #111111; --hl-border: #d4b100;
+  --bad: #d0182a; --bad-bg: rgba(208, 24, 42, .12); --bad-sel: rgba(208, 24, 42, .28);
+  --key-bg: #ffffff; --key-text: #1b1e23; --key-sub: #8c939e; --key-border: #cfd4dc;
+  --key-ok: #2e9e57; --key-bad: #d0182a; --key-neutral: #6f8fdc;
+  --ok-bg: #e8f6ed; --ok-border: #a6dbb8; --ok-text: #14532d;
+  --warn-bg: #fff5d9; --warn-border: #efd27c; --warn-text: #5b4300;
+  --fs: 28px; --fs-big: 40px;
+  --series-1: #2a78d6; --series-2: #eb6834; --grid: #e6e8ec;
+  --st-good: #0ca30c; --st-warn: #fab219; --st-crit: #d03b3b;
+  --heat-good: #dcf3dc; --heat-warn: #fff0c9; --heat-bad: #f9dada;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #15171b; --panel: #1f2228; --panel-2: #191c21; --text: #e8eaee; --muted: #6d7480; --subtle: #a3a9b3; --border: #353a43;
+    --accent: #7d9cff; --accent-text: #0b1020; --ring: rgba(125, 156, 255, .35);
+    --hl-bg: #ffd60a; --hl-text: #111111; --hl-border: #b39500;
+    --bad: #ff5c6c; --bad-bg: rgba(255, 92, 108, .16); --bad-sel: rgba(255, 92, 108, .32);
+    --key-bg: #2a2e36; --key-text: #e8eaee; --key-sub: #8d95a1; --key-border: #3b414c;
+    --key-ok: #2f9e5b; --key-bad: #e0384a; --key-neutral: #5a78c8;
+    --ok-bg: #17301f; --ok-border: #2f6b43; --ok-text: #b6efc8;
+    --warn-bg: #3a3115; --warn-border: #6b5a22; --warn-text: #f5e2a6;
+    --series-1: #3987e5; --series-2: #d95926; --grid: #30343c;
+    --heat-good: #183a1c; --heat-warn: #3e3212; --heat-bad: #451e1f;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--text);
+  font: 15px/1.45 "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+}
+.wrap { max-width: 1040px; margin: 0 auto; padding: 20px 16px 48px; }
+h1 { font-size: 24px; margin: 0 0 2px; font-weight: 700; }
+h2 { font-size: 15px; margin: 0 0 10px; font-weight: 650; color: var(--subtle); text-transform: uppercase; letter-spacing: .04em; }
+.lead { margin: 0 0 16px; color: var(--subtle); }
+.block { margin: 0 0 16px; }
+
+.notice {
+  display: flex; gap: 12px; align-items: flex-start; margin: 0 0 16px; padding: 10px 14px;
+  background: var(--warn-bg); border: 1px solid var(--warn-border); color: var(--warn-text); border-radius: 10px;
+}
+.notice span { flex: 1; }
+.icon-btn { border: 0; background: transparent; color: inherit; font-size: 20px; line-height: 1; cursor: pointer; padding: 0 4px; }
+
+.field-head { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; flex-wrap: wrap; }
+.field-label { font-weight: 650; }
+.badge { font-size: 12.5px; color: var(--subtle); background: var(--panel-2); border: 1px solid var(--border); border-radius: 999px; padding: 2px 10px; }
+.head-btns { margin-left: auto; display: flex; gap: 8px; }
+.paste-msg { margin: 0 0 8px; }
+
+.field {
+  position: relative; display: block; width: 100%;
+  min-height: calc(var(--fs-big) * 1.35 * 2 + 26px); max-height: 38vh; overflow-y: auto;
+  padding: 12px 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel);
+  font-family: "Segoe UI", "Noto Sans Hebrew", Arial, sans-serif;
+  font-size: var(--fs); line-height: calc(var(--fs-big) * 1.35);
+  white-space: break-spaces; overflow-wrap: anywhere; text-align: right;
+  outline: none; caret-color: var(--accent);
+}
+.field:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--ring); }
+.field.locked { background: var(--panel-2); cursor: default; }
+.field.empty::before {
+  content: attr(data-placeholder); position: absolute; top: 12px; left: 16px; right: 16px;
+  direction: ltr; text-align: right; color: var(--muted); pointer-events: none;
+  font-size: min(var(--fs), 20px); line-height: calc(var(--fs-big) * 1.35);
+}
+
+/* Original text */
+.ch.done { color: var(--muted); }
+.hl-next .ch.hl {
+  background: var(--hl-bg); color: var(--hl-text); font-weight: 700; font-size: var(--fs-big);
+  border-radius: 4px; box-shadow: 0 0 0 2px var(--hl-bg);
+}
+.hl-next .ch.nl.hl::before { content: "\23CE"; font-weight: 400; }
+
+/* Typed text */
+.show-errors .t.bad {
+  color: var(--bad); font-weight: 700; font-size: var(--fs-big);
+  background: var(--bad-bg); border-radius: 4px;
+}
+.show-errors .t.bad.nl::before { content: "\23CE"; }
+.show-errors .t.bad::selection { background: var(--bad-sel); color: var(--bad); }
+
+.actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 16px; }
+.status { color: var(--subtle); font-size: 14px; min-height: 1.4em; }
+.status.warn { color: var(--bad); }
+
+.btn {
+  font: inherit; font-weight: 600; padding: 8px 18px; border-radius: 9px;
+  border: 1px solid var(--border); background: var(--panel); color: var(--text); cursor: pointer;
+}
+.btn:hover:not(:disabled) { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+.btn.small { padding: 5px 12px; font-size: 13.5px; }
+.btn:disabled { opacity: .5; cursor: default; }
+.btn:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid var(--ring); outline-offset: 1px; }
+
+.done-banner {
+  margin: 0 0 16px; padding: 12px 16px; border-radius: 10px;
+  background: var(--ok-bg); border: 1px solid var(--ok-border); color: var(--ok-text); font-size: 15.5px;
+}
+.done-banner strong { font-weight: 700; }
+
+/* On-screen keyboard */
+.kb { display: flex; flex-direction: column; gap: 5px; user-select: none; direction: ltr; }
+.kb-row { display: grid; gap: 5px; }
+.key {
+  position: relative; height: clamp(36px, 5vw, 54px);
+  display: flex; align-items: center; justify-content: center;
+  border: 1px solid var(--key-border); border-bottom-width: 2px; border-radius: 7px;
+  background: var(--key-bg); color: var(--key-text);
+  font-family: "Segoe UI", "Noto Sans Hebrew", Arial, sans-serif; font-size: clamp(14px, 2.3vw, 23px);
+  transition: background-color .15s, color .15s, border-color .15s;
+}
+.key.special { font-size: clamp(9px, 1.25vw, 12.5px); color: var(--key-sub); }
+.key .s { display: none; }
+.kb.shifted .key .n { display: none; }
+.kb.shifted .key .s { display: inline; }
+.key .lat { position: absolute; top: 2px; left: 5px; font-size: clamp(8px, 1.1vw, 11.5px); color: var(--key-sub); }
+.kb.heat .key.h-good { background: var(--heat-good); border-color: var(--st-good); }
+.kb.heat .key.h-warn { background: var(--heat-warn); border-color: var(--st-warn); }
+.kb.heat .key.h-bad { background: var(--heat-bad); border-color: var(--st-crit); }
+.kb.heat .key.h-none { border-style: dashed; }
+.key .pct { position: absolute; top: 1px; right: 4px; font-size: clamp(8px, 0.9vw, 10.5px); font-weight: 700; line-height: 1.1; color: var(--key-text); }
+.key.next { background: var(--hl-bg); border-color: var(--hl-border); color: var(--hl-text); font-weight: 700; box-shadow: 0 0 0 2px var(--hl-bg); }
+.key.next .lat, .key.next.special { color: var(--hl-text); }
+.key.ok { background: var(--key-ok); border-color: var(--key-ok); color: #fff; }
+.key.bad { background: var(--key-bad); border-color: var(--key-bad); color: #fff; }
+.key.neutral { background: var(--key-neutral); border-color: var(--key-neutral); color: #fff; }
+.key.ok .lat, .key.bad .lat, .key.neutral .lat, .key.ok.special, .key.bad.special, .key.neutral.special { color: #fff; }
+
+/* Hands overlay on the on-screen keyboard */
+.kb-stage { position: relative; }
+.hands { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none; z-index: 3; color: var(--text); }
+.hide-hands .hands { display: none; }
+.hands .ring-layer { opacity: .6; }
+.hands .fill-layer { opacity: .1; }
+.hands .h-ring { fill: currentColor; stroke: currentColor; stroke-width: 4; stroke-linejoin: round; }
+.hands .h-fill { fill: currentColor; stroke: none; }
+.hands .h-act { fill: var(--accent); fill-opacity: .3; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; }
+.hands .h-path { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 1 7; opacity: .8; }
+.hands .h-ripple { fill: none; stroke: var(--accent); stroke-width: 3; }
+.chip-btn[aria-pressed="true"].on-hands { border-color: var(--accent); color: var(--accent); background: var(--panel); }
+.hide-kb #handsBtn { display: none; }
+
+/* Timer */
+.timer-block { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.timer { display: flex; align-items: baseline; gap: 12px; }
+.timer-value { font-size: 40px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.timer-state { color: var(--subtle); font-size: 13.5px; }
+
+/* Statistics */
+.stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.stat { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+.stat .k { font-size: 12.5px; color: var(--subtle); }
+.stat .v { font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.foot { margin: 8px 0 0; font-size: 12.5px; color: var(--subtle); }
+.stat .v.bad-num { color: var(--bad); }
+.missed-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0 0 12px; }
+@media (max-width: 720px) { .missed-wrap { grid-template-columns: 1fr; } }
+.missed { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+.missed h3 { font-size: 13px; font-weight: 650; color: var(--subtle); margin: 0 0 8px; text-transform: uppercase; letter-spacing: .04em; }
+.sess-count { text-transform: none; font-weight: 400; letter-spacing: 0; }
+.missed-empty { margin: 0; color: var(--subtle); font-size: 14px; }
+.missed-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 300px; overflow-y: auto; }
+.missed-list li { display: flex; align-items: center; gap: 12px; padding: 4px 4px; border-bottom: 1px solid var(--border); }
+.missed-list li:last-child { border-bottom: 0; }
+.m-char { font-family: "Segoe UI", "Noto Sans Hebrew", Arial, sans-serif; font-size: 26px; font-weight: 700; color: var(--bad); min-width: 1.6em; text-align: center; }
+.m-char.word { font-size: 13px; }
+.m-body { display: flex; flex-direction: column; min-width: 0; }
+.m-count { font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.m-instead { font-size: 13px; color: var(--subtle); }
+
+.mode-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 16px; }
+.mode-label { font-weight: 650; }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--panel); }
+.seg-btn { font: inherit; font-weight: 600; border: 0; background: transparent; color: var(--text); padding: 8px 14px; cursor: pointer; }
+.seg-btn + .seg-btn { border-left: 1px solid var(--border); }
+.seg-btn.on { background: var(--accent); color: var(--accent-text); }
+.seg-btn:focus-visible { outline: 3px solid var(--ring); outline-offset: -3px; }
+.note { margin: 2px 0 6px; font-size: 12.5px; color: var(--subtle); }
+.btn-col { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 4px 0; }
+.btn.danger { color: var(--bad); border-color: var(--bad); }
+.m-instead bdi { font-family: "Segoe UI", "Noto Sans Hebrew", Arial, sans-serif; font-size: 16px; color: var(--text); }
+
+
+
+/* keyboard tools / heatmap legend */
+.kb-tools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 8px; }
+.heat-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--subtle); }
+.heat-legend li { display: flex; align-items: center; gap: 6px; }
+.heat-legend .sw { width: 16px; height: 16px; border-radius: 4px; border: 2px solid var(--key-border); background: var(--key-bg); }
+.heat-legend .sw.h-good { background: var(--heat-good); border-color: var(--st-good); }
+.heat-legend .sw.h-warn { background: var(--heat-warn); border-color: var(--st-warn); }
+.heat-legend .sw.h-bad { background: var(--heat-bad); border-color: var(--st-crit); }
+.heat-legend .sw.h-none { border-style: dashed; }
+
+/* My Progress */
+.card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin: 0 0 12px; min-width: 0; }
+.card-k { font-size: 12.5px; color: var(--subtle); font-weight: 600; margin: 0 0 4px; }
+.card-big { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.card-note { font-size: 13px; color: var(--subtle); margin-top: 4px; }
+.pg-top { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 12px; }
+.pg-top .card { margin: 0 0 12px; }
+@media (max-width: 860px) { .pg-top { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 520px) { .pg-top { grid-template-columns: 1fr; } }
+.score-line { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.score-num { font-size: 44px; font-weight: 750; line-height: 1; font-variant-numeric: tabular-nums; }
+.score-of { color: var(--subtle); font-size: 15px; }
+.level-chip { margin-left: 6px; font-weight: 700; font-size: 14px; padding: 2px 10px; border-radius: 999px; background: var(--accent); color: var(--accent-text); }
+.meter { height: 8px; border-radius: 999px; background: var(--grid); overflow: hidden; margin-top: 8px; }
+.meter-fill { height: 100%; width: 0; border-radius: 999px; background: var(--series-1); transition: width .4s; }
+.meter-fill.goal { background: var(--st-good); }
+.kv { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.kv li { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.kv-k { color: var(--subtle); font-size: 13.5px; min-width: 12em; }
+.kv-v { font-weight: 650; font-variant-numeric: tabular-nums; }
+.kv-sub { font-size: 12.5px; color: var(--subtle); }
+.kv-row { flex-direction: row; flex-wrap: wrap; gap: 8px 28px; }
+.kv-row li { flex-direction: column; gap: 0; }
+.kv-row .kv-k { min-width: 0; }
+.pg-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 720px) { .pg-two { grid-template-columns: 1fr; } }
+.charts { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 760px) { .charts { grid-template-columns: 1fr; } }
+.chart-card { margin: 0 0 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px 6px; min-width: 0; }
+.chart-card figcaption { font-size: 12.5px; color: var(--subtle); font-weight: 600; margin: 0 0 4px; }
+.chart { width: 100%; min-height: 60px; }
+.chart svg { display: block; max-width: 100%; height: auto; }
+.chart .grid { stroke: var(--grid); stroke-width: 1; }
+.chart .axis { fill: var(--subtle); font-size: 11px; font-variant-numeric: tabular-nums; }
+.chart .direct { fill: var(--text); font-size: 12px; font-weight: 650; }
+.chart .line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .ring { stroke: var(--panel); stroke-width: 2; }
+.chart .cross { stroke: var(--subtle); stroke-width: 1; }
+.chart-empty { margin: 18px 0; color: var(--subtle); font-size: 14px; }
+.chart-tip { position: absolute; z-index: 2; pointer-events: none; background: var(--panel); color: var(--text); border: 1px solid var(--border);
+  border-radius: 8px; padding: 6px 10px; font-size: 13px; box-shadow: 0 6px 20px rgba(0, 0, 0, .18); max-width: 300px; }
+.table-view { margin: 0 0 12px; font-size: 14px; }
+.table-view summary { cursor: pointer; color: var(--subtle); }
+.pg-table { border-collapse: collapse; margin-top: 8px; font-variant-numeric: tabular-nums; }
+.pg-table th, .pg-table td { text-align: left; padding: 4px 12px 4px 0; border-bottom: 1px solid var(--border); }
+.pg-table th { color: var(--subtle); font-weight: 600; font-size: 13px; }
+.badges { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.bdg { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 8px; align-items: center;
+  border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; opacity: .5; filter: grayscale(1); }
+.bdg.on { opacity: 1; filter: none; border-color: var(--accent); }
+.b-icon { grid-row: span 2; font-size: 26px; line-height: 1; }
+.b-name { font-weight: 650; font-size: 14px; }
+.b-sub { font-size: 12px; color: var(--subtle); }
+.done-banner ul { margin: 6px 0 0; padding-left: 20px; }
+
+/* translation tooltip above a completed word */
+.word-tip { position: fixed; z-index: 20; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 1px;
+  max-width: min(360px, calc(100vw - 16px)); padding: 7px 14px; border-radius: 10px; text-align: center;
+  background: var(--text); color: var(--bg); box-shadow: 0 8px 24px rgba(0, 0, 0, .28); animation: tip-in .15s ease-out; }
+.word-tip::after { content: ''; position: absolute; left: var(--arrow-x, 50%); bottom: -6px; width: 12px; height: 12px;
+  transform: translateX(-50%) rotate(45deg); background: var(--text); }
+.word-tip.below::after { bottom: auto; top: -6px; }
+.wt-pron { font-size: 13px; font-style: italic; opacity: .85; }
+.wt-en { font-size: 16px; font-weight: 700; }
+.wt-pre { font-size: 12px; opacity: .85; }
+.wt-src { font-size: 10.5px; opacity: .6; margin-top: 1px; }
+.wt-pre bdi { font-family: "Segoe UI", "Noto Sans Hebrew", Arial, sans-serif; font-size: 14px; }
+@keyframes tip-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .word-tip { animation: none; } }
+
+/* Settings dialog */
+dialog {
+  border: 0; border-radius: 14px; padding: 0; width: min(660px, calc(100vw - 32px));
+  background: var(--panel); color: var(--text); box-shadow: 0 20px 60px rgba(0, 0, 0, .35);
+}
+dialog::backdrop { background: rgba(0, 0, 0, .45); }
+dialog:focus, dialog:focus-visible { outline: none; }
+.dlg { padding: 20px 22px; max-height: calc(100vh - 48px); overflow: auto; }
+.dlg h2 { font-size: 20px; color: var(--text); text-transform: none; letter-spacing: 0; margin-bottom: 14px; }
+fieldset { border: 1px solid var(--border); border-radius: 10px; margin: 0 0 14px; padding: 8px 14px 12px; }
+legend { font-weight: 650; padding: 0 6px; }
+label.chk { display: flex; gap: 10px; align-items: flex-start; padding: 5px 0; cursor: pointer; }
+label.chk input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--accent); flex: none; }
+label.row { display: flex; align-items: center; gap: 10px; padding: 6px 0; flex-wrap: wrap; }
+label.row.col { flex-direction: column; align-items: stretch; gap: 4px; }
+label.row input[type=range] { flex: 1; min-width: 140px; accent-color: var(--accent); }
+.inline { display: flex; gap: 8px; align-items: center; }
+.inline select { flex: 1; min-width: 0; }
+select { font: inherit; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel); color: var(--text); max-width: 100%; }
+output { min-width: 4.5em; font-variant-numeric: tabular-nums; color: var(--subtle); }
+.help { margin: 6px 0 0; font-size: 13px; color: var(--warn-text); background: var(--warn-bg); border: 1px solid var(--warn-border); border-radius: 8px; padding: 8px 10px; }
+.dlg-actions { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+
+/* ================= app layout: one screen, no page scroll ================= */
+:root { --veil: rgba(244, 245, 247, .84); --key-h: clamp(26px, 5vh, 54px); }
+@media (prefers-color-scheme: dark) { :root { --veil: rgba(21, 23, 27, .84); } }
+html, body { height: 100%; }
+body { overflow: hidden; }
+.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.ico { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.app { height: 100vh; height: 100dvh; max-width: 1280px; margin: 0 auto; padding: 0 16px; display: flex; flex-direction: column; }
+
+/* top bar */
+.topbar { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 16px; white-space: nowrap; }
+.brand .ico { width: 22px; height: 22px; color: var(--accent); }
+.mode-seg .seg-btn { padding: 6px 12px; font-size: 14px; }
+.mode-seg .short { display: none; }
+@media (max-width: 1220px) { .mode-seg .long { display: none; } .mode-seg .short { display: inline; } }
+.tabs { display: flex; gap: 2px; margin-left: auto; }
+.tab { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 14px; font-weight: 600; color: var(--subtle);
+  background: transparent; border: 0; border-bottom: 2px solid transparent; padding: 6px 10px; cursor: pointer; }
+.tab:hover { color: var(--text); }
+.tab[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+.tab:focus-visible { outline: 3px solid var(--ring); outline-offset: 1px; border-radius: 6px; }
+@media (max-width: 760px) { .tab span { display: none; } }
+.hide-stats #tab-stats, .hide-progress #tab-progress, .hide-progress #tab-badges { display: none; }
+
+/* icon buttons */
+.icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; flex: none;
+  border: 1px solid var(--border); border-radius: 9px; background: var(--panel); color: var(--text); cursor: pointer; }
+.icon-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.icon-btn:disabled { opacity: .4; cursor: default; }
+.icon-btn:focus-visible { outline: 3px solid var(--ring); outline-offset: 1px; }
+.icon-btn .ico { width: 20px; height: 20px; }
+.icon-btn.small { width: 30px; height: 30px; border-radius: 8px; }
+.icon-btn.small .ico { width: 17px; height: 17px; }
+.icon-btn.round { width: 42px; height: 42px; border-radius: 50%; }
+.icon-btn.round.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+.icon-btn.round.primary:hover { color: var(--accent-text); filter: brightness(1.08); }
+#settingsBtn .ico { width: 22px; height: 22px; }
+.x-btn { border: 0; background: transparent; color: inherit; font-size: 20px; line-height: 1; cursor: pointer; padding: 0 4px; flex: none; }
+
+/* views */
+.views { flex: 1; min-height: 0; position: relative; }
+.view { height: 100%; overflow-y: auto; padding: 12px 0 16px; }
+.view-h { font-size: 13px; font-weight: 650; color: var(--subtle); margin: 0 0 8px; text-transform: uppercase; letter-spacing: .04em; }
+
+/* practice view */
+.view.practice { display: flex; flex-direction: column; gap: 4px; position: relative; overflow-y: auto; }
+.practice .field-head { margin: 0; min-height: 30px; flex: none; }
+.practice .field-head + .field { margin-bottom: 6px; }
+.field-label { font-size: 13.5px; }
+.head-icons { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.lock-ico { display: inline-flex; color: var(--subtle); cursor: help; }
+.practice .field { flex: 1 1 0; min-height: calc(var(--fs-big) * 1.35 + 26px); max-height: none; }
+.kb-wrap { flex: none; width: 100%; max-width: 1000px; margin: 2px auto 0; }
+.key { height: var(--key-h); }
+.heat-legend { justify-content: center; margin-top: 6px; }
+.controls { flex: none; width: 100%; max-width: 1000px; margin: 6px auto 0; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; }
+.ctl-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.live-timer .timer-value { font-size: 22px; font-weight: 700; min-width: 3.2em; display: inline-block; }
+.live { display: flex; gap: 16px; color: var(--subtle); font-size: 14px; flex-wrap: wrap; }
+.live b { color: var(--text); font-weight: 650; font-variant-numeric: tabular-nums; }
+.live .live-bad b { color: var(--bad); }
+.hide-timer #timerBlock, .hide-timer #pauseBtn, .hide-stats #liveStats, .hide-kb #kbBlock { display: none; }
+.chip-btn { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer;
+  border: 1px solid var(--border); border-radius: 999px; padding: 6px 12px; background: var(--panel); color: var(--text); }
+.chip-btn:hover { border-color: var(--accent); }
+.chip-btn[aria-pressed="true"] { border-color: var(--st-crit); color: var(--st-crit); background: var(--heat-bad); }
+.chip-btn:focus-visible { outline: 3px solid var(--ring); outline-offset: 1px; }
+
+/* overlays over the exercise area */
+.overlay { position: absolute; inset: 0; z-index: 6; display: flex; align-items: center; justify-content: center; background: var(--veil); padding: 16px; }
+.overlay-card { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 22px 28px; text-align: center;
+  box-shadow: 0 14px 44px rgba(0, 0, 0, .2); max-width: min(620px, 100%); max-height: 100%; overflow-y: auto; }
+.ov-title { font-size: 24px; font-weight: 750; margin: 4px 0; }
+.ov-sub { color: var(--subtle); font-size: 14px; }
+.big-play { width: 72px; height: 72px; border-radius: 50%; border: 0; background: var(--accent); color: var(--accent-text); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; margin-bottom: 6px; }
+.big-play .ico { width: 34px; height: 34px; margin-left: 4px; fill: currentColor; }
+.big-play:focus-visible { outline: 3px solid var(--ring); outline-offset: 3px; }
+.done-card { width: min(620px, 100%); }
+.done-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+@media (max-width: 560px) { .done-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.done-stats .ds { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 8px 6px; display: flex; flex-direction: column; }
+.done-stats .ds b { font-size: 22px; font-variant-numeric: tabular-nums; }
+.done-stats .ds span { font-size: 12.5px; color: var(--subtle); }
+.done-stats .ds.bad b { color: var(--bad); }
+.done-feedback { list-style: none; margin: 0 0 14px; padding: 0; text-align: left; display: flex; flex-direction: column; gap: 4px; font-size: 14.5px; }
+.done-feedback:empty { display: none; }
+.done-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+/* toasts */
+.toasts { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 30; width: min(680px, calc(100vw - 32px));
+  display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+.toast { pointer-events: auto; display: flex; align-items: flex-start; gap: 10px; max-width: 100%; padding: 9px 14px; border-radius: 10px;
+  font-size: 14px; box-shadow: 0 8px 26px rgba(0, 0, 0, .22); }
+.toast.transient { background: var(--text); color: var(--bg); }
+.toast.transient:empty { display: none; }
+.toast.transient.warn { background: var(--bad); color: #fff; }
+.toast.sticky { background: var(--warn-bg); color: var(--warn-text); border: 1px solid var(--warn-border); }
+.toast.sticky span { flex: 1; }
+
+/* statistics / progress / badges views */
+#view-stats .missed-list { max-height: 34vh; }
+.pg-top { grid-template-columns: 1.4fr 1fr 1fr 1fr; }
+.pg-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 860px) { .pg-three { grid-template-columns: 1fr; } }
+.pg-three .kv-k { min-width: 0; flex: 1; }
+.chart-card { margin-bottom: 12px; }
+#view-badges .badges { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+#view-badges .bdg { padding: 12px 14px; }
+#view-badges .b-icon { font-size: 32px; }
+</style>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4v16l13 -8z"/></symbol>
+  <symbol id="i-clipboard" viewBox="0 0 24 24"><path d="M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2"/><rect x="9" y="3" width="6" height="4" rx="2"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6l-12 12"/><path d="M6 6l12 12"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><circle cx="12" cy="16" r="1"/><path d="M8 11v-4a4 4 0 1 1 8 0v4"/></symbol>
+  <symbol id="i-hand" viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></symbol>
+  <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10l0 .01"/><path d="M10 10l0 .01"/><path d="M14 10l0 .01"/><path d="M18 10l0 .01"/><path d="M6 14l0 .01"/><path d="M18 14l0 .01"/><path d="M10 14l4 .01"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 13a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"/><path d="M15 9a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"/><path d="M9 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"/></symbol>
+  <symbol id="i-trend" viewBox="0 0 24 24"><path d="M3 17l6 -6l4 4l8 -8"/><path d="M14 7l7 0l0 7"/></symbol>
+  <symbol id="i-award" viewBox="0 0 24 24"><circle cx="12" cy="9" r="6"/><path d="M12 15l3.4 5.89l1.598 -3.233l3.598 .232l-3.4 -5.889"/><path d="M6.802 12l-3.4 5.89l3.598 -.233l1.598 3.232l3.4 -5.889"/></symbol>
+  <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 12c2 -2.96 0 -7 -1 -8c0 3.038 -1.773 4.741 -3 6c-1.226 1.26 -2 3.24 -2 5a6 6 0 1 0 12 0c0 -1.532 -1.056 -3.94 -2 -5c-1.786 3 -2.791 3 -4 2z"/></symbol>
+</svg>
+
+<div class="app">
+  <header class="topbar">
+    <div class="brand"><svg class="ico" aria-hidden="true"><use href="#i-keyboard"/></svg><span>Hebrew Typing Trainer</span></div>
+    <div class="seg mode-seg" role="radiogroup" aria-label="Mode">
+      <button type="button" class="seg-btn" role="radio" data-mode="manual" title="Manual Paste Text">Manual Paste Text</button>
+      <button type="button" class="seg-btn" role="radio" data-mode="auto" title="Auto Suggest Text based on my Hebrew typing skills"><span class="long">Auto Suggest Text based on my Hebrew typing skills</span><span class="short">Auto Suggest</span></button>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Views">
+      <button type="button" class="tab" role="tab" id="tab-practice" data-tab="practice" aria-controls="view-practice"><svg class="ico" aria-hidden="true"><use href="#i-keyboard"/></svg><span>Practice</span></button>
+      <button type="button" class="tab" role="tab" id="tab-stats" data-tab="stats" aria-controls="view-stats"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg><span>Statistics</span></button>
+      <button type="button" class="tab" role="tab" id="tab-progress" data-tab="progress" aria-controls="view-progress"><svg class="ico" aria-hidden="true"><use href="#i-trend"/></svg><span>Progress</span></button>
+      <button type="button" class="tab" role="tab" id="tab-badges" data-tab="badges" aria-controls="view-badges"><svg class="ico" aria-hidden="true"><use href="#i-award"/></svg><span>Badges</span></button>
+    </nav>
+    <button type="button" id="settingsBtn" class="icon-btn" title="Settings" aria-label="Settings"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg></button>
+  </header>
+
+  <main class="views">
+    <!-- ===== Practice: the exercise area ===== -->
+    <section id="view-practice" class="view practice" role="tabpanel" aria-labelledby="tab-practice">
+      <div class="field-head">
+        <span class="field-label" id="origLabel">Original Hebrew Text</span>
+        <span class="head-icons">
+          <span id="lockBadge" class="lock-ico" role="img" hidden><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg></span>
+          <button type="button" id="pasteBtn" class="icon-btn small" title="Paste from the clipboard (or press Ctrl+V)" aria-label="Paste from the clipboard"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"/></svg></button>
+          <button type="button" id="clearBtn" class="icon-btn small" title="Clear the text" aria-label="Clear the text"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
+        </span>
+      </div>
+      <div id="orig" class="field empty" dir="rtl" lang="he" contenteditable="true" spellcheck="false" tabindex="0"
+           role="textbox" aria-multiline="true" aria-labelledby="origLabel"
+           data-placeholder="Paste Hebrew text here: Ctrl+V or the clipboard icon"></div>
+
+      <div class="field-head"><span class="field-label" id="typedLabel">Manually Typed Text</span></div>
+      <div id="typed" class="field empty" dir="rtl" lang="he" contenteditable="true" spellcheck="false"
+           autocorrect="off" autocapitalize="off" autocomplete="off"
+           role="textbox" aria-multiline="true" aria-labelledby="typedLabel"
+           data-placeholder="Type here"></div>
+
+      <div id="kbBlock" class="kb-wrap">
+        <div id="kbStage" class="kb-stage">
+          <div id="kb" class="kb" dir="ltr" aria-hidden="true"></div>
+          <svg id="handsSvg" class="hands" aria-hidden="true"></svg>
+        </div>
+        <ul id="heatLegend" class="heat-legend" hidden>
+          <li><span class="sw h-good"></span>Mastered (under 5% errors)</li>
+          <li><span class="sw h-warn"></span>Practise (5&ndash;15%)</li>
+          <li><span class="sw h-bad"></span>Weak (15% or more)</li>
+          <li><span class="sw h-none"></span>Not enough data (under 5 tries)</li>
+        </ul>
+      </div>
+
+      <div class="controls">
+        <div class="ctl-group">
+          <button type="button" id="restartBtn" class="icon-btn round primary" title="Restart (Ctrl+Enter)" aria-label="Restart"><svg class="ico" aria-hidden="true"><use href="#i-refresh"/></svg></button>
+          <button type="button" id="pauseBtn" class="icon-btn round" title="Pause (Esc)" aria-label="Pause" disabled><svg class="ico" aria-hidden="true"><use id="pauseIcon" href="#i-pause"/></svg></button>
+          <span id="timerBlock" class="live-timer"><span id="timer" class="timer-value">00:00</span></span>
+          <span id="liveStats" class="live">
+            <span><b id="liveAcc">&ndash;</b> accuracy</span>
+            <span><b id="liveLpm">&ndash;</b> letters/min</span>
+            <span class="live-bad"><b id="liveWrong">0</b> wrong</span>
+          </span>
+        </div>
+        <div class="ctl-group">
+        <button type="button" id="handsBtn" class="chip-btn on-hands" aria-pressed="true" title="Hide the hands on the keyboard"><svg class="ico" aria-hidden="true"><use href="#i-hand"/></svg><span>Hands</span></button>
+        <button type="button" id="heatBtn" class="chip-btn" aria-pressed="false" title="Show my weak letters on the keyboard"><svg class="ico" aria-hidden="true"><use href="#i-flame"/></svg><span>Weak letters</span></button>
+        </div>
+      </div>
+
+      <div id="pauseOverlay" class="overlay" hidden>
+        <div class="overlay-card">
+          <button type="button" id="resumeBig" class="big-play" title="Resume (Esc)" aria-label="Resume"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg></button>
+          <div class="ov-title">Paused</div>
+          <div class="ov-sub">Continue typing, press Esc, or click the play button.</div>
+        </div>
+      </div>
+
+      <div id="doneBanner" class="overlay" hidden>
+        <div class="overlay-card done-card" role="dialog" aria-labelledby="doneTitle">
+          <div class="ov-title" id="doneTitle">Done!</div>
+          <div id="doneStats" class="done-stats"></div>
+          <ul id="doneFeedback" class="done-feedback"></ul>
+          <div class="done-actions">
+            <button type="button" id="nextTextBtn" class="btn primary" title="Ctrl+Enter">Next text</button>
+            <button type="button" id="viewProgressBtn" class="btn">View progress</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Statistics ===== -->
+    <section id="view-stats" class="view" role="tabpanel" aria-labelledby="tab-stats" hidden>
+      <div id="statsBlock">
+        <div class="missed-wrap">
+          <div class="missed">
+            <h3>Letters typed wrongly &middot; Current Session</h3>
+            <p id="missedEmptyCur" class="missed-empty">No mistakes in this session yet.</p>
+            <ul id="missedListCur" class="missed-list"></ul>
+          </div>
+          <div class="missed">
+            <h3>Letters typed wrongly &middot; Since Start <span id="sessCount" class="sess-count"></span></h3>
+            <p id="missedEmptyAll" class="missed-empty">No mistakes saved yet.</p>
+            <ul id="missedListAll" class="missed-list"></ul>
+          </div>
+        </div>
+        <h3 class="view-h">This text</h3>
+        <div class="stats">
+          <div class="stat"><span class="k">Words in original</span><span class="v" id="stTotalWords">0</span></div>
+          <div class="stat"><span class="k">Letters in original</span><span class="v" id="stTotalLetters">0</span></div>
+          <div class="stat"><span class="k">Correctly typed letters</span><span class="v" id="stCorrectLetters">0</span></div>
+          <div class="stat"><span class="k">Correctly typed words</span><span class="v" id="stCorrectWords">0</span></div>
+          <div class="stat"><span class="k">Wrongly typed letters</span><span class="v bad-num" id="stWrong">0</span></div>
+          <div class="stat"><span class="k">Letters per minute</span><span class="v" id="stLpm">&ndash;</span></div>
+          <div class="stat"><span class="k">Words per minute</span><span class="v" id="stWpm">&ndash;</span></div>
+          <div class="stat"><span class="k">Failures per word</span><span class="v bad-num" id="stFpw">&ndash;</span></div>
+          <div class="stat"><span class="k">Failures per minute</span><span class="v bad-num" id="stFpm">&ndash;</span></div>
+        </div>
+        <p class="foot">Letters include spaces, punctuation, digits and line breaks. Niqqud is shown but not typed or counted.
+          Wrong letters count every wrong keystroke, even ones you fixed. Failures per word = wrong letters &divide; correctly typed words.
+          &ldquo;Letters typed wrongly&rdquo; lists each letter you mistyped: how often, out of how many tries, and what you typed instead,
+          sorted by error rate. One session = one text. &ldquo;Since Start&rdquo; covers all saved sessions; Auto Suggest uses them to pick words.</p>
+      </div>
+    </section>
+
+    <!-- ===== Progress ===== -->
+    <section id="view-progress" class="view" role="tabpanel" aria-labelledby="tab-progress" hidden>
+      <div id="progressBlock">
+        <div class="pg-top">
+          <div class="card score-card">
+            <div class="card-k">Skill rating</div>
+            <div class="score-line"><span id="pgScore" class="score-num">&ndash;</span><span class="score-of">/ 100</span><span id="pgLevel" class="level-chip" hidden></span></div>
+            <div class="meter" aria-hidden="true"><div id="pgMeter" class="meter-fill"></div></div>
+            <div id="pgScoreNote" class="card-note"></div>
+          </div>
+          <div class="card">
+            <div class="card-k">Sessions in total</div>
+            <div id="pgSessions" class="card-big">0</div>
+            <div id="pgLast" class="card-note"></div>
+          </div>
+          <div class="card">
+            <div class="card-k">Daily streak</div>
+            <div id="pgStreak" class="card-big"></div>
+            <div id="pgStreakNote" class="card-note"></div>
+          </div>
+          <div class="card">
+            <div class="card-k">Today&rsquo;s goal</div>
+            <div id="pgGoal" class="card-big"></div>
+            <div class="meter" aria-hidden="true"><div id="pgGoalMeter" class="meter-fill goal"></div></div>
+            <div id="pgGoalNote" class="card-note"></div>
+          </div>
+        </div>
+
+        <div id="chartsWrap" class="charts">
+          <figure class="chart-card">
+            <figcaption>Accuracy per session (%)</figcaption>
+            <div id="chartAcc" class="chart" data-label="Accuracy per session, last 30 rated sessions"></div>
+          </figure>
+          <figure class="chart-card">
+            <figcaption>Speed per session (letters/min)</figcaption>
+            <div id="chartSpd" class="chart" data-label="Speed per session, last 30 rated sessions"></div>
+          </figure>
+          <div id="chartTip" class="chart-tip" hidden></div>
+        </div>
+
+        <div class="pg-three">
+          <div class="card"><div class="card-k">Last 7 days vs the 7 days before</div><ul id="pgWeek" class="kv"></ul></div>
+          <div class="card"><div class="card-k">Personal bests</div><ul id="pgBests" class="kv"></ul></div>
+          <div class="card"><div class="card-k">Totals since start</div><ul id="pgTotals" class="kv"></ul></div>
+        </div>
+
+        <details class="table-view">
+          <summary>Show the last 30 rated sessions as a table</summary>
+          <div id="pgTable"></div>
+        </details>
+        <p class="foot">Rated sessions are sessions with at least 20 typed letters. Skill rating (last 5 rated sessions): 70% accuracy
+          (80% accuracy = 0 points, 100% = full points) and 30% speed (120 letters/min = full points).
+          Levels: Beginner 0&ndash;19, Learner 20&ndash;39, Intermediate 40&ndash;59, Advanced 60&ndash;79, Expert 80&ndash;100.</p>
+      </div>
+    </section>
+
+    <!-- ===== Badges ===== -->
+    <section id="view-badges" class="view" role="tabpanel" aria-labelledby="tab-badges" hidden>
+      <h3 class="view-h">Badges <span id="pgBadgeCount" class="sess-count"></span></h3>
+      <ul id="pgBadges" class="badges"></ul>
+    </section>
+  </main>
+
+  <div class="toasts">
+    <div id="voiceNotice" class="toast sticky" role="status" hidden>
+      <span id="voiceNoticeText"></span>
+      <button type="button" class="x-btn" id="voiceNoticeClose" aria-label="Dismiss notice">&times;</button>
+    </div>
+    <div id="pasteMsg" class="toast sticky" role="alert" hidden>
+      <span id="pasteMsgText"></span>
+      <button type="button" class="x-btn" id="pasteMsgClose" aria-label="Dismiss message">&times;</button>
+    </div>
+    <span id="status" class="toast transient" role="status" aria-live="polite"></span>
+  </div>
+</div>
+
+<div id="wordTip" class="word-tip" role="status" aria-live="polite" hidden></div>
+
+<dialog id="settingsDlg" aria-labelledby="settingsTitle">
+  <form method="dialog" class="dlg">
+    <h2 id="settingsTitle">Settings</h2>
+
+    <fieldset>
+      <legend>Display</legend>
+      <label class="chk"><input type="checkbox" data-setting="hideKeyboard"> Hide Hebrew keyboard</label>
+      <label class="chk"><input type="checkbox" data-setting="highlightNext"> Highlight the next letter to type in &ldquo;Original Hebrew Text&rdquo;</label>
+      <label class="chk"><input type="checkbox" data-setting="highlightNextKey"> Highlight the key for the next letter on the Hebrew keyboard</label>
+      <label class="chk"><input type="checkbox" data-setting="showHands"> Show see-through hands on the Hebrew keyboard (shows which finger to move)</label>
+      <label class="chk"><input type="checkbox" data-setting="animateHands"> Animate the finger that reaches for the next key (off: the finger stays on the key)</label>
+      <label class="chk"><input type="checkbox" data-setting="showTranslation"> Show the English translation above each correctly typed word (for 3 seconds)</label>
+      <label class="chk"><input type="checkbox" data-setting="onlineTranslate"> Look up words that are not in the built-in dictionary online with Google Translate (needs internet; those words are sent to Google)</label>
+      <label class="chk"><input type="checkbox" data-setting="showErrors"> Show wrongly typed letters in red, bold and bigger, and beep</label>
+      <label class="chk"><input type="checkbox" data-setting="hideTimer"> Hide timer (and Pause button)</label>
+      <label class="chk"><input type="checkbox" data-setting="hideStats"> Hide statistics</label>
+      <label class="chk"><input type="checkbox" data-setting="hideProgress"> Hide &ldquo;My Progress&rdquo;</label>
+      <label class="row">Text size <input type="range" min="16" max="48" step="2" data-setting="fontSize"> <output id="fontSizeOut"></output></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Typing</legend>
+      <label class="chk"><input type="checkbox" data-setting="autoSelect"> Auto-select a wrongly typed letter, so the next key overwrites it</label>
+      <label class="row col">Keyboard input
+        <select data-setting="inputMode">
+          <option value="map">Works with any Windows layout (keys follow the standard Israeli layout)</option>
+          <option value="os">Use the Windows Hebrew layout (switch with Alt+Shift or Win+Space)</option>
+          <option value="phonetic">Phonetic (B&rarr;&#x05D1;, G&rarr;&#x05D2;, D&rarr;&#x05D3; &hellip;)</option>
+        </select>
+      </label>
+      <label class="row col">On-screen key labels
+        <select data-setting="keyLabels">
+          <option value="hebrew">Hebrew only</option>
+          <option value="de">Hebrew + German QWERTZ</option>
+          <option value="us">Hebrew + US QWERTY</option>
+        </select>
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Speech</legend>
+      <label class="chk"><input type="checkbox" data-setting="spellLetters"> Spell out each Hebrew letter you type</label>
+      <label class="chk"><input type="checkbox" data-setting="speakWordPreview"> Speak the original word when the cursor reaches it</label>
+      <label class="chk"><input type="checkbox" data-setting="speakWordDone"> Speak each word once it is typed correctly</label>
+      <label class="row col">Hebrew voice
+        <span class="inline"><select id="voiceSelect" data-setting="voiceURI"></select><button type="button" class="btn small" id="testVoiceBtn">Test</button></span>
+      </label>
+      <label class="row">Speech speed <input type="range" min="0.5" max="1.5" step="0.1" data-setting="rate"> <output id="rateOut"></output></label>
+      <p id="voiceHelp" class="help" hidden></p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Auto Suggest</legend>
+      <label class="row">Words per text <input type="range" min="20" max="50" step="1" data-setting="wordCount"> <output id="wordCountOut"></output></label>
+      <p class="note">A few more words are added only when needed to include every letter. Applies from the next text.</p>
+      <label class="row col">Find weak letters from
+        <select data-setting="historySessions">
+          <option value="3">the last 3 sessions</option>
+          <option value="5">the last 5 sessions</option>
+          <option value="10">the last 10 sessions</option>
+          <option value="20">the last 20 sessions</option>
+          <option value="all">all sessions</option>
+        </select>
+      </label>
+      <p class="note">Newer sessions count more than older ones.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Daily goal</legend>
+      <label class="row col">Goal type
+        <select data-setting="goalType">
+          <option value="minutes">Minutes of typing per day</option>
+          <option value="texts">Completed texts per day</option>
+        </select>
+      </label>
+      <label class="row" id="goalMinutesRow">Minutes per day <input type="range" min="5" max="60" step="5" data-setting="goalMinutes"> <output id="goalMinutesOut"></output></label>
+      <label class="row" id="goalTextsRow">Texts per day <input type="range" min="1" max="20" step="1" data-setting="goalTexts"> <output id="goalTextsOut"></output></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Letters typed wrongly statistics</legend>
+      <div class="btn-col">
+        <button type="button" class="btn danger" id="resetAllStatsBtn">Reset all wrongly typed letter statistics</button>
+        <button type="button" class="btn" id="resetCurStatsBtn">Reset all wrongly typed letter statistics for current session</button>
+      </div>
+      <p class="note">These statistics, your progress and the Mode are always saved in this browser, independent of &ldquo;Remember settings&rdquo;.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>My Progress</legend>
+      <div class="btn-col">
+        <button type="button" class="btn danger" id="resetProgressBtn">Reset all progress (rating, graph, records, streak, badges, totals)</button>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Saving</legend>
+      <label class="chk"><input type="checkbox" data-setting="remember"> Remember settings in this browser</label>
+    </fieldset>
+
+    <div class="dlg-actions">
+      <button type="button" class="btn" id="resetSettingsBtn">Reset to defaults</button>
+      <button type="submit" value="close" class="btn primary">Close</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+(() => {
+'use strict';
+
+/* ================= helpers ================= */
+const $ = id => document.getElementById(id);
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const fmtTime = ms => { const s = Math.floor(ms / 1000); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+
+const origEl = $('orig'), typedEl = $('typed'), kbEl = $('kb'), dlg = $('settingsDlg');
+const lockBadge = $('lockBadge'), statusEl = $('status'), doneBanner = $('doneBanner');
+const timerEl = $('timer'), pauseBtn = $('pauseBtn');
+const voiceSelect = $('voiceSelect'), voiceHelp = $('voiceHelp'), voiceNotice = $('voiceNotice');
+
+/* ================= settings ================= */
+const STORAGE_KEY = 'hebrew-typing-trainer.settings.v1';
+const DEFAULTS = Object.freeze({
+  hideKeyboard: false, highlightNext: true, highlightNextKey: true, showHands: true, animateHands: true, showTranslation: true, onlineTranslate: true, spellLetters: true, speakWordPreview: false, speakWordDone: true,
+  showErrors: true, autoSelect: true, hideTimer: false, hideStats: false,
+  inputMode: 'map', keyLabels: 'hebrew', voiceURI: '', rate: 1, fontSize: 28,
+  wordCount: 20, historySessions: '5', hideProgress: false, goalType: 'minutes', goalMinutes: 10, goalTexts: 3, remember: true
+});
+const CHOICES = { inputMode: ['map', 'os', 'phonetic'], keyLabels: ['hebrew', 'de', 'us'], historySessions: ['3', '5', '10', '20', 'all'], goalType: ['minutes', 'texts'] };
+
+function loadSettings() {
+  const s = { ...DEFAULTS };
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return s;
+    const o = JSON.parse(raw);
+    if (!o || typeof o !== 'object') return s;
+    if (o.remember === false) { s.remember = false; return s; }
+    for (const k of Object.keys(DEFAULTS)) {
+      if (typeof o[k] !== typeof DEFAULTS[k]) continue;
+      if (CHOICES[k] && !CHOICES[k].includes(o[k])) continue;
+      s[k] = o[k];
+    }
+    s.rate = clamp(Math.round(s.rate * 10) / 10, 0.5, 1.5);
+    s.fontSize = clamp(Math.round(s.fontSize), 16, 48);
+    s.wordCount = clamp(Math.round(s.wordCount), 20, 50);
+    s.goalMinutes = clamp(Math.round(s.goalMinutes / 5) * 5, 5, 60);
+    s.goalTexts = clamp(Math.round(s.goalTexts), 1, 20);
+  } catch (_) { /* storage unavailable: use defaults */ }
+  return s;
+}
+function saveSettings() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(settings.remember ? settings : { remember: false })); } catch (_) { /* ignore */ }
+}
+let settings = loadSettings();
+
+/* ================= Hebrew data ================= */
+const HEB_RE = /[א-תװ-ײ]/;
+const MARK_RE = /^\p{M}$/u;
+const isLatinLetter = c => /^[A-Za-zÀ-ɏ]$/.test(c);
+
+const LETTER_NAMES = {
+  'א': 'אָלֶף', 'ב': 'בֵּית', 'ג': 'גִּימֶל', 'ד': 'דָּלֶת', 'ה': 'הֵא', 'ו': 'וָו', 'ז': 'זַיִן', 'ח': 'חֵית', 'ט': 'טֵית',
+  'י': 'יוֹד', 'כ': 'כַּף', 'ך': 'כָף סוֹפִית', 'ל': 'לָמֶד', 'מ': 'מֵם', 'ם': 'מֵם סוֹפִית', 'נ': 'נוּן', 'ן': 'נוּן סוֹפִית',
+  'ס': 'סָמֶךְ', 'ע': 'עַיִן', 'פ': 'פֵּא', 'ף': 'פֵא סוֹפִית', 'צ': 'צָדִי', 'ץ': 'צָדִי סוֹפִית', 'ק': 'קוֹף', 'ר': 'רֵישׁ',
+  'ש': 'שִׁין', 'ת': 'תָּו'
+};
+
+/* Characters that count as the same when comparing typed vs. original */
+const CANON = {};
+const addCanon = (to, chars) => { for (const c of chars) CANON[c] = to; };
+addCanon('-', '־‐‑‒–—―−');      // maqaf, hyphens, dashes
+addCanon("'", '׳‘’‚‛′');                   // geresh, single quotes
+addCanon('"', '״“”„‟″«»');       // gershayim, double quotes
+addCanon(':', '׃');                                                 // sof pasuq
+addCanon('|', '׀');                                                 // paseq
+addCanon('(', ')'); addCanon('[', ']'); addCanon('{', '}'); addCanon('<', '>'); // mirrored brackets
+addCanon(' ', '\t               　');
+const canon = c => CANON[c] || c;
+const matches = (typed, expected) => typed === expected || canon(typed) === canon(expected);
+const isWs = c => c === ' ' || c === '\n' || CANON[c] === ' ';
+
+/* Standard Israeli layout (SI-1452, as in the Windows "Hebrew" layout), by physical key */
+const HEB = {
+  Backquote: [';', '~'], Digit1: ['1', '!'], Digit2: ['2', '@'], Digit3: ['3', '#'], Digit4: ['4', '$'], Digit5: ['5', '%'],
+  Digit6: ['6', '^'], Digit7: ['7', '&'], Digit8: ['8', '*'], Digit9: ['9', ')'], Digit0: ['0', '('], Minus: ['-', '_'], Equal: ['=', '+'],
+  KeyQ: ['/'], KeyW: ["'"], KeyE: ['ק'], KeyR: ['ר'], KeyT: ['א'], KeyY: ['ט'], KeyU: ['ו'], KeyI: ['ן'], KeyO: ['ם'], KeyP: ['פ'],
+  BracketLeft: [']', '}'], BracketRight: ['[', '{'], Backslash: ['\\', '|'],
+  KeyA: ['ש'], KeyS: ['ד'], KeyD: ['ג'], KeyF: ['כ'], KeyG: ['ע'], KeyH: ['י'], KeyJ: ['ח'], KeyK: ['ל'], KeyL: ['ך'],
+  Semicolon: ['ף', ':'], Quote: [',', '"'],
+  KeyZ: ['ז'], KeyX: ['ס'], KeyC: ['ב'], KeyV: ['ה'], KeyB: ['נ'], KeyN: ['מ'], KeyM: ['צ'],
+  Comma: ['ת', '>'], Period: ['ץ', '<'], Slash: ['.', '?'], IntlBackslash: ['\\', '|']
+};
+/* Phonetic layout, by the Latin letter printed on the key: [normal, with Shift] */
+const PHON = {
+  a: ['א'], b: ['ב'], c: ['צ', 'ץ'], d: ['ד'], e: ['ע'], f: ['פ', 'ף'], g: ['ג'], h: ['ה'], i: ['י'], j: ['ח'],
+  k: ['כ', 'ך'], l: ['ל'], m: ['מ', 'ם'], n: ['נ', 'ן'], o: ['ו'], p: ['פ', 'ף'], q: ['ק'], r: ['ר'], s: ['ס'],
+  t: ['ת'], u: ['ו'], v: ['ו'], w: ['ש'], x: ['ח'], y: ['ט'], z: ['ז']
+};
+const LABEL_US = { Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Backslash: '\\', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', IntlBackslash: '\\' };
+const LABEL_DE = { Backquote: '^', Minus: 'ß', Equal: '´', BracketLeft: 'Ü', BracketRight: '+', Backslash: '#', Semicolon: 'Ö', Quote: 'Ä', Comma: ',', Period: '.', Slash: '-', IntlBackslash: '<', KeyY: 'Z', KeyZ: 'Y' };
+function latinLabel(code, layout) {
+  if (layout === 'de' && LABEL_DE[code]) return LABEL_DE[code];
+  if (/^Key[A-Z]$/.test(code)) return code[3];
+  if (/^Digit\d$/.test(code)) return code[5];
+  return LABEL_US[code] || '';
+}
+const labelLayout = () => (settings.keyLabels === 'de' ? 'de' : 'us');
+
+/* ================= text normalisation ================= */
+const INVISIBLE_RE = /[­​-‏‪-‮⁠-⁩﻿]/g;
+const SPACE_LIKE_RE = /[\t   -   　]/g;
+const PRESENTATION_RE = /[יִ-ﭏ]/g;
+const ORPHAN_MARK_RE = /(^|\s)\p{M}+/gu;
+const normalizeLight = s => s.replace(/\r\n?/g, '\n').replace(INVISIBLE_RE, '')
+  .replace(PRESENTATION_RE, c => c.normalize('NFKD')).replace(/…/g, '...');
+const stripOrphanMarks = s => s.replace(ORPHAN_MARK_RE, '$1');
+function normalizeFull(s) {
+  s = normalizeLight(s).replace(SPACE_LIKE_RE, ' ');
+  s = s.split('\n').map(l => l.replace(/ {2,}/g, ' ').trim()).filter(l => l.length).join('\n');
+  return stripOrphanMarks(s);
+}
+
+/* ================= state ================= */
+const state = {
+  orig: '', targets: [], words: [], wordAt: [], wordStarts: new Set(),
+  typed: [], ok: [], selStart: 0, selEnd: 0,
+  wrong: 0, correctLetters: 0, correctWords: 0, complete: false, locked: false, lastHl: -1,
+  mode: 'manual', session: null, sessionSaved: false, missedDirty: true,
+  prog: null, progSaved: false, curRun: 0, sessMsBase: 0, goalWasReached: null, booting: true,
+  timer: { started: false, running: false, paused: false, acc: 0, since: 0 }
+};
+let origSpans = [], origEnd = null, typedSpans = [], typedEnd = null;
+
+/* ================= model ================= */
+function setOriginalText(text) {
+  state.orig = text;
+  const T = [];
+  let off = 0;
+  for (const ch of text) {
+    const len = ch.length;
+    if (MARK_RE.test(ch) && T.length) { const last = T[T.length - 1]; last.disp += ch; last.end += len; }
+    else T.push({ ch, disp: ch, start: off, end: off + len });
+    off += len;
+  }
+  state.targets = T;
+  buildWords();
+  renderOriginalSpans();
+}
+
+function buildWords() {
+  const T = state.targets, n = T.length;
+  const words = [], wordAt = new Array(n).fill(-1), starts = new Set();
+  let i = 0;
+  while (i < n) {
+    if (isWs(T[i].ch)) { i++; continue; }
+    let j = i, heb = false;
+    while (j < n && !isWs(T[j].ch)) { if (HEB_RE.test(T[j].ch)) heb = true; j++; }
+    if (heb) {
+      const idx = words.length;
+      let disp = '';
+      for (let k = i; k < j; k++) { disp += T[k].disp; wordAt[k] = idx; }
+      words.push({ start: i, end: j, say: disp.replace(/^[^\p{L}\p{M}]+|[^\p{L}\p{M}]+$/gu, '') || disp });
+      starts.add(i);
+    }
+    i = j;
+  }
+  state.words = words; state.wordAt = wordAt; state.wordStarts = starts;
+}
+
+function recount() {
+  const T = state.targets, typed = state.typed, n = Math.min(typed.length, T.length);
+  const ok = new Array(n);
+  let c = 0;
+  for (let i = 0; i < n; i++) { ok[i] = matches(typed[i], T[i].ch); if (ok[i]) c++; }
+  let w = 0;
+  for (const wd of state.words) {
+    if (wd.end > n) continue;
+    let good = true;
+    for (let i = wd.start; i < wd.end; i++) if (!ok[i]) { good = false; break; }
+    if (good) w++;
+  }
+  state.ok = ok; state.correctLetters = c; state.correctWords = w;
+  state.complete = T.length > 0 && typed.length === T.length && c === T.length;
+}
+const wordCorrect = w => { const wd = state.words[w]; for (let i = wd.start; i < wd.end; i++) if (!state.ok[i]) return false; return true; };
+
+function highlightIndex() {
+  const n = state.targets.length;
+  if (!n || state.complete) return -1;
+  let p = state.selStart;
+  if (state.selStart === state.selEnd && p > 0 && p <= state.typed.length && !state.ok[p - 1]) p--;
+  return p < n ? p : -1;
+}
+
+/* ================= timer ================= */
+const elapsed = () => state.timer.acc + (state.timer.running ? performance.now() - state.timer.since : 0);
+function timerStartOrResume() {
+  const t = state.timer;
+  if (state.complete) return;
+  t.started = true; t.paused = false;
+  if (!t.running) { t.running = true; t.since = performance.now(); }
+}
+function timerStop() { const t = state.timer; if (t.running) { t.acc += performance.now() - t.since; t.running = false; } }
+function timerPause() { timerStop(); state.timer.paused = true; }
+function timerReset() { state.timer = { started: false, running: false, paused: false, acc: 0, since: 0 }; }
+
+function updateTimerUI() {
+  const t = state.timer;
+  timerEl.textContent = fmtTime(elapsed());
+  timerEl.title = state.complete ? 'Finished' : t.running ? 'Timer running' : t.paused ? 'Paused'
+    : t.started ? 'Stopped: continues when you type' : 'The timer starts with your first typed letter';
+  pauseBtn.disabled = !t.started || state.complete;
+  const resume = t.started && !t.running && !state.complete;
+  $('pauseIcon').setAttribute('href', resume ? '#i-play' : '#i-pause');
+  pauseBtn.title = resume ? 'Resume (Esc)' : 'Pause (Esc)';
+  pauseBtn.setAttribute('aria-label', resume ? 'Resume' : 'Pause');
+  $('pauseOverlay').hidden = !(t.paused && !state.complete);
+}
+function togglePause() {
+  const t = state.timer;
+  if (!t.started || state.complete) return;
+  if (t.running) timerPause(); else timerStartOrResume();
+  if (state.progSaved) { syncSessionTime(); saveStore(); }
+  updateTimerUI(); updateStats();
+  if (state.targets.length && currentTab === 'practice') focusTyped();
+}
+
+/* ================= statistics ================= */
+function rates() {
+  const ms = elapsed(), mins = ms / 60000, show = ms >= 2000;
+  return {
+    ms,
+    lpm: show ? String(Math.round(state.correctLetters / mins)) : '–',
+    wpm: show ? (state.correctWords / mins).toFixed(1) : '–',
+    fpm: show ? (state.wrong / mins).toFixed(1) : '–',
+    fpw: state.correctWords ? (state.wrong / state.correctWords).toFixed(2) : '–'
+  };
+}
+function updateStats() {
+  const r = rates();
+  $('stTotalWords').textContent = state.words.length;
+  $('stTotalLetters').textContent = state.targets.length;
+  $('stCorrectLetters').textContent = state.correctLetters;
+  $('stCorrectWords').textContent = state.correctWords;
+  $('stWrong').textContent = state.wrong;
+  $('stLpm').textContent = r.lpm;
+  $('stWpm').textContent = r.wpm;
+  $('stFpw').textContent = r.fpw;
+  $('stFpm').textContent = r.fpm;
+  // the slim live row under the keyboard
+  const p = state.prog;
+  $('liveAcc').textContent = p && p.k ? Math.round((p.k - p.e) / p.k * 100) + '%' : '–';
+  $('liveLpm').textContent = r.lpm;
+  $('liveWrong').textContent = state.wrong;
+}
+/* ================= saved sessions ("letters typed wrongly") ================= */
+/* One session = one text. Each saved session: { t, mode, att: {char: tries}, miss: {char: {n, inst: {typed char: n}}} } */
+const SESS_KEY = 'hebrew-typing-trainer.sessions.v1';
+const MAX_SESSIONS = 1000;                     // older sessions are merged into one "archive" total
+const emptyAgg = () => ({ att: {}, miss: {}, count: 0 });
+function validSession(s) { return s && typeof s === 'object' && s.att && typeof s.att === 'object' && s.miss && typeof s.miss === 'object'; }
+function validProg(p) { return p && typeof p === 'object' && typeof p.t === 'number' && typeof p.k === 'number' && typeof p.e === 'number'; }
+const sumAtt = s => Object.values(s.att || {}).reduce((a, n) => a + (n || 0), 0);
+const sumMiss = s => Object.values(s.miss || {}).reduce((a, m) => a + ((m && m.n) || 0), 0);
+/* store = { sessions: letter statistics per session, archive, progress: one summary per session, badges: {id: earned time} }
+   progress entry: { t: start, last: last keystroke, k: letters typed, e: wrong, ms: active typing time, done, run: longest run without mistake, len, mode } */
+function loadStore() {
+  const st = { sessions: [], archive: emptyAgg(), progress: null, badges: {} };
+  try {
+    const o = JSON.parse(localStorage.getItem(SESS_KEY) || 'null');
+    if (o && Array.isArray(o.sessions)) {
+      st.sessions = o.sessions.filter(validSession);
+      if (validSession(o.archive)) st.archive = o.archive;
+      if (Array.isArray(o.progress)) st.progress = o.progress.filter(validProg);
+      if (o.badges && typeof o.badges === 'object') st.badges = o.badges;
+    }
+  } catch (_) { /* unreadable: start fresh */ }
+  if (!st.progress) {   // first start of this version: rebuild the history (accuracy only, no speed) from the letter statistics
+    st.progress = st.sessions.map(s => ({ t: s.t || 0, last: s.t || 0, k: sumAtt(s), e: sumMiss(s), mode: s.mode || 'manual' })).filter(p => p.k > 0);
+  }
+  return st;
+}
+let store = loadStore();
+let saveTimer = 0;
+function saveStore(now) {
+  const write = () => { saveTimer = 0; try { localStorage.setItem(SESS_KEY, JSON.stringify(store)); } catch (_) { /* storage full or blocked */ } };
+  if (now) { clearTimeout(saveTimer); write(); }
+  else if (!saveTimer) saveTimer = setTimeout(write, 800);
+}
+function mergeInto(agg, s) {
+  for (const [c, n] of Object.entries(s.att || {})) agg.att[c] = (agg.att[c] || 0) + n;
+  for (const [c, m] of Object.entries(s.miss || {})) {
+    const a = agg.miss[c] || (agg.miss[c] = { n: 0, inst: {} });
+    a.n += m.n;
+    for (const [t, k] of Object.entries(m.inst || {})) a.inst[t] = (a.inst[t] || 0) + k;
+  }
+}
+const MAX_PROGRESS = 5000;
+const newProgEntry = () => ({ t: Date.now(), last: Date.now(), k: 0, e: 0, ms: 0, done: false, run: 0, len: state.targets.length, mode: state.mode });
+function startNewSession() {
+  state.session = { t: Date.now(), mode: state.mode, att: {}, miss: {} };
+  state.sessionSaved = false;
+  state.prog = newProgEntry();
+  state.progSaved = false; state.curRun = 0; state.sessMsBase = 0;
+  state.missedDirty = true;
+}
+/* Active typing time of the current session (the timer may be reset inside a session when all text is deleted). */
+function syncSessionTime() { if (state.prog) state.prog.ms = Math.max(0, Math.round(state.sessMsBase + elapsed())); }
+/* Called for every keystroke that tries to type an original character. */
+function noteAttempt(expected, typedCh, ok) {
+  const s = state.session;
+  s.att[expected] = (s.att[expected] || 0) + 1;
+  if (!ok) {
+    const m = s.miss[expected] || (s.miss[expected] = { n: 0, inst: {} });
+    m.n++;
+    m.inst[typedCh] = (m.inst[typedCh] || 0) + 1;
+  }
+  if (!state.sessionSaved) {                   // a session is saved once it has its first keystroke
+    store.sessions.push(s);
+    state.sessionSaved = true;
+    while (store.sessions.length > MAX_SESSIONS) { mergeInto(store.archive, store.sessions.shift()); store.archive.count++; }
+  }
+  const p = state.prog;
+  p.k++; if (!ok) p.e++;
+  p.last = Date.now();
+  state.curRun = ok ? state.curRun + 1 : 0;
+  if (state.curRun > p.run) p.run = state.curRun;
+  syncSessionTime();
+  if (!state.progSaved) {
+    store.progress.push(p);
+    state.progSaved = true;
+    while (store.progress.length > MAX_PROGRESS) store.progress.shift();
+  }
+  state.missedDirty = true;
+  saveStore();
+}
+function resetCurrentSessionStats() {
+  const s = state.session, i = store.sessions.indexOf(s);
+  if (i >= 0) store.sessions.splice(i, 1);
+  s.att = {}; s.miss = {};
+  state.sessionSaved = false;
+  state.missedDirty = true;
+  saveStore(true);
+  renderMissed();
+  updateHeatmap();
+}
+function resetAllStats() {
+  store.sessions = []; store.archive = emptyAgg();
+  state.session.att = {}; state.session.miss = {};
+  state.sessionSaved = false;
+  state.missedDirty = true;
+  saveStore(true);
+  renderMissed();
+  updateHeatmap();
+}
+function resetAllProgress() {
+  store.progress = []; store.badges = {};
+  state.prog = newProgEntry();
+  state.progSaved = false; state.curRun = 0; state.sessMsBase = -elapsed();
+  saveStore(true);
+  renderProgress({ silent: true });
+}
+const sessionCount = () => store.sessions.length + (store.archive.count || 0);
+
+/* ================= letters typed wrongly: lists ================= */
+const charLabel = c => (c === ' ' ? 'Space' : c === '\n' ? 'Enter' : null);
+function renderMissList(listEl, emptyEl, data) {
+  const items = Object.entries(data.miss).filter(([, m]) => m.n > 0).map(([ch, m]) => {
+    const tries = Math.max(data.att[ch] || 0, m.n);
+    return { ch, n: m.n, tries, rate: m.n / tries, inst: m.inst };
+  });
+  items.sort((a, b) => b.rate - a.rate || b.n - a.n || a.ch.localeCompare(b.ch, 'he'));
+  emptyEl.hidden = items.length > 0;
+  listEl.replaceChildren(...items.map(it => {
+    const li = mk('li');
+    const label = charLabel(it.ch);
+    const c = mk('span', 'm-char' + (label ? ' word' : ''), label || it.ch);
+    if (!label) c.lang = 'he';
+    const body = mk('span', 'm-body');
+    body.append(mk('span', 'm-count', `${it.n}× of ${it.tries} ${it.tries === 1 ? 'try' : 'tries'} (${Math.round(it.rate * 100)}%)`));
+    const inst = mk('span', 'm-instead', 'instead: ');
+    Object.entries(it.inst).sort((a, b) => b[1] - a[1]).forEach(([t, n], i) => {
+      if (i) inst.append(', ');
+      inst.append(mk('bdi', null, charLabel(t) || t), ` ${n}×`);
+    });
+    body.append(inst);
+    li.append(c, body);
+    return li;
+  }));
+}
+function renderMissed() {
+  if (!state.missedDirty || !state.session) return;
+  state.missedDirty = false;
+  renderMissList($('missedListCur'), $('missedEmptyCur'), state.session);
+  const all = emptyAgg();
+  mergeInto(all, store.archive);
+  for (const s of store.sessions) mergeInto(all, s);
+  renderMissList($('missedListAll'), $('missedEmptyAll'), all);
+  const n = sessionCount();
+  $('sessCount').textContent = n ? `(${n} session${n === 1 ? '' : 's'})` : '';
+}
+
+/* ================= Auto Suggest: word list and text generator ================= */
+/* Built-in dictionary: common Modern Hebrew words (no niqqud) | pronunciation | English meaning.
+   Used by Auto Suggest (word choice) and by the translation tooltip. Invalid words are dropped at load. */
+const DICT_SOURCE = `
+אבא|aba|dad
+אמא|ima|mom
+אח|ach|brother
+אחות|achot|sister; nurse
+בן|ben|son
+בת|bat|daughter
+סבא|saba|grandpa
+סבתא|savta|grandma
+דוד|dod|uncle
+דודה|doda|aunt
+ילד|yeled|boy, child
+ילדה|yalda|girl
+ילדים|yeladim|children
+איש|ish|man
+אישה|isha|woman; wife
+אנשים|anashim|people
+חבר|chaver|friend (m)
+חברה|chavera|friend (f), girlfriend
+שכן|shachen|neighbour (m)
+שכנה|shchena|neighbour (f)
+משפחה|mishpacha|family
+הורים|horim|parents
+תינוק|tinok|baby
+נכד|neched|grandson
+נכדה|nechda|granddaughter
+מורה|more / mora|teacher
+תלמיד|talmid|pupil, student (m)
+תלמידה|talmida|pupil, student (f)
+רופא|rofe|doctor (m)
+רופאה|rof'a|doctor (f)
+שוטר|shoter|police officer
+נהג|nehag|driver
+טבח|tabach|cook
+מלך|melech|king
+מלכה|malka|queen
+נסיך|nasich|prince
+חייל|chayal|soldier
+זקן|zaken / zakan|old, old man; beard
+בחור|bachur|young man, guy
+בחורה|bachura|young woman
+גבר|gever|man
+אורח|orach|guest
+גיבור|gibor|hero
+מלאך|mal'ach|angel
+כנר|kanar|violinist
+ראש|rosh|head
+פנים|panim|face
+עין|ayin|eye
+עיניים|einayim|eyes
+אוזן|ozen|ear
+אף|af|nose; also, even
+פה|pe / po|mouth; here
+שן|shen|tooth
+שיניים|shinayim|teeth
+לשון|lashon|tongue; language
+צוואר|tsavar|neck
+כתף|katef|shoulder
+יד|yad|hand
+ידיים|yadayim|hands
+אצבע|etsba|finger
+ציפורן|tsiporen|fingernail; carnation
+גב|gav|back
+בטן|beten|belly, stomach
+לב|lev|heart
+רגל|regel|leg, foot
+ברך|berech|knee
+עור|or|skin, leather
+שיער|se'ar|hair
+דם|dam|blood
+עצם|etsem|bone
+גוף|guf|body
+זרוע|zro'a|arm
+מצח|metsach|forehead
+לחי|lechi|cheek
+סנטר|santer|chin
+שפה|safa|language; lip
+בית|bayit|house, home
+דירה|dira|apartment
+חדר|cheder|room
+מטבח|mitbach|kitchen
+סלון|salon|living room
+מקלחת|miklachat|shower
+שירותים|sherutim|toilet; services
+מרפסת|mirpeset|balcony
+חלון|chalon|window
+דלת|delet|door
+קיר|kir|wall
+רצפה|ritspa|floor
+תקרה|tikra|ceiling
+גג|gag|roof
+מדרגות|madregot|stairs
+מעלית|ma'alit|elevator, lift
+שולחן|shulchan|table
+כיסא|kise|chair
+ספה|sapa|sofa
+מיטה|mita|bed
+ארון|aron|cupboard, wardrobe
+מדף|madaf|shelf
+מנורה|menora|lamp
+שטיח|shatiach|carpet, rug
+וילון|vilon|curtain
+מראה|mar'a|mirror
+כרית|karit|pillow
+שמיכה|smicha|blanket
+מגבת|magevet|towel
+סבון|sabon|soap
+מפתח|mafte'ach|key
+שעון|sha'on|clock, watch
+טלוויזיה|televizya|television
+מחשב|machshev|computer
+טלפון|telefon|telephone
+מקרר|mekarer|fridge
+תנור|tanur|oven
+כיור|kiyor|sink
+כוס|kos|glass, cup
+צלחת|tsalachat|plate
+קערה|ke'ara|bowl
+סיר|sir|pot
+מחבת|machvat|frying pan
+מזלג|mazleg|fork
+סכין|sakin|knife
+כף|kaf|spoon; palm of the hand
+כפית|kapit|teaspoon
+בקבוק|bakbuk|bottle
+סל|sal|basket
+מסך|masach|screen
+חצר|chatser|yard, courtyard
+גדר|gader|fence
+שער|sha'ar|gate; goal (sport)
+לחם|lechem|bread
+חלב|chalav|milk
+גבינה|gvina|cheese
+ביצה|beitsa|egg
+חמאה|chem'a|butter
+דבש|dvash|honey
+סוכר|sukar|sugar
+מלח|melach|salt
+פלפל|pilpel|pepper
+אורז|orez|rice
+פסטה|pasta|pasta
+מרק|marak|soup
+סלט|salat|salad
+בשר|basar|meat
+עוף|of|chicken; bird
+דג|dag|fish
+תפוח|tapuach|apple
+בננה|banana|banana
+תפוז|tapuz|orange (fruit)
+לימון|limon|lemon
+ענבים|anavim|grapes
+אבטיח|avatiach|watermelon
+מלון|melon / malon|melon; hotel
+תות|tut|strawberry
+אגס|agas|pear
+שזיף|shezif|plum
+אפרסק|afarsek|peach
+תמר|tamar|date (fruit)
+זית|zayit|olive
+עגבנייה|agvaniya|tomato
+מלפפון|melafefon|cucumber
+גזר|gezer|carrot
+בצל|batsal|onion
+שום|shum|garlic
+חסה|chasa|lettuce
+כרוב|kruv|cabbage
+פטרייה|pitriya|mushroom
+עוגה|uga|cake
+עוגייה|ugiya|cookie
+שוקולד|shokolad|chocolate
+גלידה|glida|ice cream
+ממתק|mamtak|sweet, candy
+קפה|kafe|coffee
+תה|te|tea
+מיץ|mits|juice
+מים|mayim|water
+יין|yayin|wine
+ארוחה|arucha|meal
+כריך|karich|sandwich
+פיתה|pita|pita bread
+חומוס|chumus|hummus
+פלאפל|falafel|falafel
+טחינה|tchina|tahini
+שקשוקה|shakshuka|shakshuka (eggs in tomato sauce)
+אוכל|ochel|food
+חטיף|chatif|snack
+שמש|shemesh|sun
+ירח|yare'ach|moon
+כוכב|kochav|star
+שמיים|shamayim|sky
+ענן|anan|cloud
+גשם|geshem|rain
+שלג|sheleg|snow
+רוח|ru'ach|wind; spirit
+סערה|se'ara|storm
+ברק|barak|lightning
+רעם|ra'am|thunder
+קשת|keshet|rainbow; bow
+ים|yam|sea
+נהר|nahar|river
+אגם|agam|lake
+מעיין|ma'ayan|spring (of water)
+הר|har|mountain
+גבעה|giv'a|hill
+עמק|emek|valley
+מדבר|midbar|desert
+יער|ya'ar|forest
+עץ|ets|tree; wood
+פרח|perach|flower
+עלה|ale|leaf
+ענף|anaf|branch
+שורש|shoresh|root
+דשא|deshe|grass, lawn
+אבן|even|stone
+חול|chol|sand
+אדמה|adama|earth, soil
+סלע|sela|rock
+אש|esh|fire
+אוויר|avir|air
+אור|or|light
+חושך|choshech|darkness
+צל|tsel|shade, shadow
+טל|tal|dew
+אי|i|island
+חוף|chof|beach, shore
+גל|gal|wave
+נוף|nof|view, landscape
+טבע|teva|nature
+צמח|tsemach|plant
+בוץ|buts|mud
+קוץ|kots|thorn
+כלב|kelev|dog
+חתול|chatul|cat
+סוס|sus|horse
+פרה|para|cow
+כבש|keves|sheep, lamb
+עז|ez|goat
+חמור|chamor|donkey
+גמל|gamal|camel
+אריה|arye|lion
+נמר|namer|tiger, leopard
+דוב|dov|bear
+זאב|ze'ev|wolf
+שועל|shu'al|fox
+ארנב|arnav|rabbit
+עכבר|achbar|mouse
+פיל|pil|elephant
+קוף|kof|monkey
+ציפור|tsipor|bird
+יונה|yona|dove, pigeon
+תרנגול|tarnegol|rooster
+ברווז|barvaz|duck
+נשר|nesher|eagle
+ינשוף|yanshuf|owl
+כריש|karish|shark
+לוויתן|livyatan|whale
+צב|tsav|turtle
+נחש|nachash|snake
+צפרדע|tsfarde'a|frog
+דבורה|dvora|bee
+נמלה|nemala|ant
+פרפר|parpar|butterfly
+זבוב|zvuv|fly (insect)
+יתוש|yatush|mosquito
+עכביש|akavish|spider
+חרגול|chargol|grasshopper
+תולעת|tola'at|worm
+צבי|tsvi|deer, gazelle
+עיר|ir|city
+כפר|kfar|village
+רחוב|rechov|street
+כביש|kvish|road
+דרך|derech|way, path
+גשר|gesher|bridge
+כיכר|kikar|square, roundabout
+שוק|shuk|market
+חנות|chanut|shop
+מסעדה|mis'ada|restaurant
+מכולת|makolet|grocery store
+בנק|bank|bank
+דואר|do'ar|post, mail
+מרפאה|mirpa'a|clinic
+תחנה|tachana|station, stop
+נמל|namal|port, harbour
+שדה|sade|field
+פארק|park|park
+גן|gan|garden; kindergarten
+גינה|gina|garden
+ספרייה|sifriya|library
+מוזיאון|muze'on|museum
+תיאטרון|te'atron|theatre
+קולנוע|kolno'a|cinema
+משרד|misrad|office; ministry
+מפעל|mif'al|factory
+חווה|chava|farm
+מגרש|migrash|sports field; plot of land
+בריכה|brecha|swimming pool
+ארץ|erets|country, land
+עולם|olam|world
+מדינה|medina|state, country
+מגדל|migdal|tower
+ארמון|armon|palace
+טירה|tira|castle
+מנהרה|minhara|tunnel
+צפון|tsafon|north
+דרום|darom|south
+מזרח|mizrach|east
+מערב|ma'arav|west
+מפה|mapa|map; tablecloth
+מסע|masa|journey
+אוצר|otsar|treasure
+מכונית|mechonit|car
+אוטובוס|otobus|bus
+רכבת|rakevet|train
+מטוס|matos|airplane
+אונייה|oniya|ship
+ספינה|sfina|ship, boat
+סירה|sira|small boat
+אופניים|ofanayim|bicycle
+אופנוע|ofano'a|motorcycle
+משאית|masa'it|truck
+מונית|monit|taxi
+טייס|tayas|pilot
+ספר|sefer|book
+מחברת|machberet|notebook
+עט|et|pen
+עיפרון|iparon|pencil
+מחק|machak|eraser
+לוח|lu'ach|board; calendar
+כיתה|kita|class, classroom
+שיעור|shi'ur|lesson
+מבחן|mivchan|test, exam
+ציון|tsiyun|grade, mark
+שאלה|she'ela|question
+תשובה|tshuva|answer
+מילה|mila|word
+משפט|mishpat|sentence; trial
+אות|ot|letter (of the alphabet); sign
+מספר|mispar|number
+דף|daf|page, sheet
+מכתב|michtav|letter (mail)
+עיתון|iton|newspaper
+סיפור|sipur|story
+שיר|shir|song, poem
+אגדה|agada|legend, fairy tale
+עבודה|avoda|work, job
+משכורת|maskoret|salary
+כסף|kesef|money; silver
+מחיר|mechir|price
+חינוך|chinuch|education
+יום|yom|day
+לילה|layla|night
+שבוע|shavu'a|week
+חודש|chodesh|month
+שנה|shana|year
+שעה|sha'a|hour
+דקה|daka|minute
+שנייה|shniya|second (time)
+רגע|rega|moment
+היום|hayom|today
+מחר|machar|tomorrow
+אתמול|etmol|yesterday
+עכשיו|achshav|now
+תמיד|tamid|always
+קיץ|kayits|summer
+חורף|choref|winter
+אביב|aviv|spring (season)
+סתיו|stav|autumn
+בוקר|boker|morning
+צהריים|tsohorayim|noon, midday
+ערב|erev|evening
+חג|chag|holiday, festival
+שבת|shabat|Sabbath, Saturday
+זמן|zman|time
+עונה|ona|season
+אהבה|ahava|love
+שמחה|simcha|joy, happiness
+עצב|etsev|sadness
+פחד|pachad|fear
+כעס|ka'as|anger
+תקווה|tikva|hope
+חלום|chalom|dream
+רעיון|ra'ayon|idea
+מקום|makom|place
+דבר|davar|thing
+חיים|chayim|life
+שלום|shalom|hello; peace
+אמת|emet|truth
+כוח|ko'ach|strength, power
+חופש|chofesh|freedom; vacation
+חוק|chok|law
+מזל|mazal|luck
+טעם|ta'am|taste
+ריח|re'ach|smell
+קול|kol|voice, sound
+צבע|tseva|colour; paint
+צורה|tsura|shape, form
+גודל|godel|size
+משקל|mishkal|weight
+מחשבה|machshava|thought
+זיכרון|zikaron|memory
+סוד|sod|secret
+מתנה|matana|gift, present
+הפתעה|hafta'a|surprise
+מסיבה|mesiba|party
+חגיגה|chagiga|celebration
+משחק|mischak|game
+ספורט|sport|sport
+כדור|kadur|ball
+ריצה|ritsa|running, a run
+שחייה|schiya|swimming
+מוזיקה|muzika|music
+ריקוד|rikud|dance
+ציור|tsiyur|painting, drawing
+תמונה|tmuna|picture, photo
+סרט|seret|film, movie
+חיוך|chiyuch|smile
+צחוק|tschok|laughter
+ערך|erech|value
+טעות|ta'ut|mistake
+טיול|tiyul|trip, hike
+מצב|matsav|situation, condition
+מרוץ|merots|race
+לחץ|lachats|pressure, stress
+חוץ|chuts|outside
+תוף|tof|drum
+שף|shef|chef
+אוסף|osef|collection
+סוף|sof|end
+זהב|zahav|gold
+זוג|zug|pair, couple
+תזמורת|tizmoret|orchestra
+טבעת|taba'at|ring
+מטרייה|mitriya|umbrella
+שטח|shetach|area, terrain
+פטיש|patish|hammer
+מחט|machat|needle
+מצלמה|matslema|camera
+לבן|lavan|white
+שחור|shachor|black
+אדום|adom|red
+כחול|kachol|blue
+ירוק|yarok|green
+צהוב|tsahov|yellow
+כתום|katom|orange (colour)
+סגול|sagol|purple
+ורוד|varod|pink
+חום|chum|brown
+אפור|afor|grey
+גדול|gadol|big
+קטן|katan|small
+ארוך|aroch|long
+קצר|katsar|short
+גבוה|gavoha|tall, high
+נמוך|namuch|low, short
+חדש|chadash|new
+ישן|yashan|old (not new)
+יפה|yafe|beautiful
+טוב|tov|good
+חם|cham|hot, warm
+קר|kar|cold
+קל|kal|easy; light
+כבד|kaved|heavy
+מהיר|mahir|fast
+איטי|iti|slow
+חזק|chazak|strong
+חלש|chalash|weak
+עשיר|ashir|rich
+שמח|sameach|happy
+עצוב|atsuv|sad
+עייף|ayef|tired
+רעב|ra'ev|hungry
+צמא|tsame|thirsty
+חכם|chacham|wise, clever
+נחמד|nechmad|nice
+מתוק|matok|sweet
+מר|mar|bitter; Mr.
+חמוץ|chamuts|sour
+מלוח|maluach|salty
+רטוב|ratov|wet
+יבש|yavesh|dry
+נקי|naki|clean
+ריק|rek|empty
+מלא|male|full
+פתוח|patuach|open
+סגור|sagur|closed
+קשה|kashe|hard, difficult
+רך|rach|soft
+עגול|agol|round
+ישר|yashar|straight; honest
+עמוק|amok|deep
+רחב|rachav|wide
+צר|tsar|narrow
+שקט|shaket|quiet
+רועש|ro'esh|noisy
+בהיר|bahir|bright, light
+ראשון|rishon|first
+אחרון|acharon|last
+שני|sheni|second; Monday
+שלישי|shlishi|third; Tuesday
+טרי|tari|fresh
+נמרץ|nimrats|energetic
+זול|zol|cheap
+יקר|yakar|expensive; dear
+לאכול|le'echol|to eat
+לשתות|lishtot|to drink
+לישון|lishon|to sleep
+לקום|lakum|to get up
+ללכת|lalechet|to go, to walk
+לבוא|lavo|to come
+לרוץ|laruts|to run
+לשבת|lashevet|to sit
+לעמוד|la'amod|to stand
+לכתוב|lichtov|to write
+לקרוא|likro|to read; to call
+לדבר|ledaber|to speak
+לשמוע|lishmo'a|to hear
+לראות|lir'ot|to see
+לחשוב|lachshov|to think
+לדעת|lada'at|to know
+לאהוב|le'ehov|to love
+לעבוד|la'avod|to work
+ללמוד|lilmod|to learn, to study
+ללמד|lelamed|to teach
+לשחק|lesachek|to play
+לשיר|lashir|to sing
+לרקוד|lirkod|to dance
+לבשל|levashel|to cook
+לנקות|lenakot|to clean
+לקנות|liknot|to buy
+למכור|limkor|to sell
+לפתוח|liftoach|to open
+לסגור|lisgor|to close
+לתת|latet|to give
+לקחת|lakachat|to take
+לשאול|lish'ol|to ask
+לענות|la'anot|to answer
+לעזור|la'azor|to help
+לחכות|lechakot|to wait
+לנסוע|linso'a|to travel, to drive
+לטוס|latus|to fly
+לשחות|lischot|to swim
+לצחוק|litschok|to laugh
+לבכות|livkot|to cry
+לצייר|letsayer|to draw, to paint
+לבנות|livnot|to build
+לשלם|leshalem|to pay
+לספור|lispor|to count
+לזכור|lizkor|to remember
+לשכוח|lishkoach|to forget
+לחפש|lechapes|to look for
+למצוא|limtso|to find
+לנסות|lenasot|to try
+להבין|lehavin|to understand
+לעשות|la'asot|to do, to make
+להגיע|lehagi'a|to arrive
+לצאת|latset|to go out
+להיכנס|lehikanes|to enter
+לחזור|lachzor|to return
+לגור|lagur|to live (somewhere)
+להתחיל|lehatchil|to start
+לגמור|ligmor|to finish
+לשלוח|lishloach|to send
+לקבל|lekabel|to receive, to get
+לבחור|livchor|to choose
+לשמור|lishmor|to keep, to guard
+לזרוק|lizrok|to throw
+לתפוס|litpos|to catch
+לקפוץ|likpots|to jump
+לטפס|letapes|to climb
+לנוח|lanuach|to rest
+לחייך|lechayech|to smile
+לחבק|lechabek|to hug
+לרחוץ|lirchots|to wash
+ללבוש|lilbosh|to wear, to put on
+אכל|achal|he ate
+שתה|shata|he drank
+קם|kam|he got up
+הלך|halach|he went, he walked
+בא|ba|he came; comes
+רץ|rats|he ran; runs
+ישב|yashav|he sat
+עמד|amad|he stood
+כתב|katav|he wrote
+קרא|kara|he read; he called
+דיבר|diber|he spoke
+שמע|shama|he heard
+ראה|ra'a|he saw
+חשב|chashav|he thought
+ידע|yada|he knew
+אהב|ahav|he loved
+עבד|avad|he worked
+למד|lamad|he learned, he studied
+שיחק|sichek|he played
+שר|shar|he sang; sings
+רקד|rakad|he danced
+בישל|bishel|he cooked
+קנה|kana|he bought
+מכר|machar|he sold
+פתח|patach|he opened
+סגר|sagar|he closed
+נתן|natan|he gave
+לקח|lakach|he took
+שאל|sha'al|he asked
+ענה|ana|he answered
+עזר|azar|he helped
+חיכה|chika|he waited
+נסע|nasa|he travelled, he drove
+טס|tas|he flew
+שחה|sacha|he swam
+צחק|tsachak|he laughed
+בכה|bacha|he cried
+צייר|tsiyer / tsayar|he drew, he painted; painter
+בנה|bana|he built
+שילם|shilem|he paid
+זכר|zachar|he remembered; male
+שכח|shachach|he forgot
+חיפש|chipes|he looked for
+מצא|matsa|he found
+ניסה|nisa|he tried
+הבין|hevin|he understood
+עשה|asa|he did, he made
+הגיע|higi'a|he arrived
+יצא|yatsa|he went out
+נכנס|nichnas|he entered
+חזר|chazar|he returned
+גר|gar|lives (somewhere); he lived
+התחיל|hitchil|he started
+גמר|gamar|he finished
+שלח|shalach|he sent
+קיבל|kibel|he received, he got
+בחר|bachar|he chose
+שמר|shamar|he kept, he guarded
+זרק|zarak|he threw
+תפס|tafas|he caught
+קפץ|kafats|he jumped
+טיפס|tipes|he climbed
+נח|nach|he rested
+חייך|chiyech|he smiled
+חיבק|chibek|he hugged
+רחץ|rachats|he washed
+לבש|lavash|he wore, he put on
+עף|af|flew; flies
+צף|tsaf|floats; floated
+אחד|echad|one
+שתיים|shtayim|two
+שלוש|shalosh|three
+ארבע|arba|four
+חמש|chamesh|five
+שש|shesh|six
+שבע|sheva|seven
+שמונה|shmone|eight
+תשע|tesha|nine
+עשר|eser|ten
+מאה|me'a|hundred
+אלף|elef|thousand
+אני|ani|I
+אתה|ata|you (m)
+את|at|you (f)
+הוא|hu|he, it
+היא|hi|she, it
+אנחנו|anachnu|we
+אתם|atem|you (plural)
+הם|hem|they (m)
+הן|hen|they (f)
+זה|ze|this, it (m)
+זאת|zot|this (f)
+כאן|kan|here
+שם|sham / shem|there; name
+כן|ken|yes
+לא|lo|no, not
+גם|gam|also, too
+רק|rak|only
+עוד|od|more; still
+כבר|kvar|already
+מאוד|me'od|very
+הרבה|harbe|a lot, many
+מעט|me'at|a little, few
+כל|kol|all, every
+אבל|aval|but
+או|o|or
+אם|im / em|if; mother
+כי|ki|because
+מה|ma|what
+מי|mi|who
+איפה|efo|where
+מתי|matai|when
+למה|lama|why
+איך|ech|how
+כמה|kama|how many, how much
+אולי|ulai|maybe
+בבקשה|bevakasha|please; you're welcome
+תודה|toda|thank you
+סליחה|slicha|sorry, excuse me
+להתראות|lehitra'ot|goodbye, see you
+כך|kach|so, like this
+תוך|toch|inside; within
+לך|lecha / lach|to you (m / f)
+שלך|shelcha / shelach|yours (m / f)
+`;
+const DICT = new Map(DICT_SOURCE.trim().split(/\r?\n/).map(l => l.split('|')).filter(x => x.length === 3).map(([w, p, e]) => [w.trim(), { p: p.trim(), e: e.trim() }]));
+const WORD_SOURCE = [...DICT.keys()].join(' ');
+const HEB_LETTERS = 'אבגדהוזחטיכךלמםנןסעפףצץקרשת'.split('');
+const WORDS = [...new Set(WORD_SOURCE.split(/\s+/))].filter(w =>
+  /^[א-ת]{2,}$/.test(w) &&
+  !/[ךםןףץ](?!$)/.test(w) &&   // final forms only at the end
+  !/[כמנפצ]$/.test(w));         // ...and the end uses them
+const WORD_LETTERS = new Map(WORDS.map(w => [w, [...new Set(w)]]));
+
+/* Weak letters: weighted error rate over the chosen number of recent sessions (newer sessions count more). */
+function weakScores() {
+  const hs = settings.historySessions;
+  const all = store.sessions;
+  const n = hs === 'all' ? all.length : Math.min(all.length, parseInt(hs, 10) || 5);
+  const span = Math.max(1, hs === 'all' ? all.length + (store.archive.count ? 1 : 0) : parseInt(hs, 10) || 5);
+  const pool = all.slice(all.length - n).reverse().map((s, k) => ({ s, w: Math.pow(0.5, k / span) }));
+  if (hs === 'all' && store.archive.count) pool.push({ s: store.archive, w: 0.5 });
+  const scores = new Map();
+  for (const L of HEB_LETTERS) {
+    let miss = 0, tries = 0;
+    for (const { s, w } of pool) { tries += w * (s.att[L] || 0); miss += w * ((s.miss[L] && s.miss[L].n) || 0); }
+    if (miss > 0) scores.set(L, miss / (tries + 2));   // +2 keeps one unlucky try from dominating
+  }
+  return scores;
+}
+function weightedPick(items, weights) {
+  const total = weights.reduce((a, b) => a + b, 0);
+  let r = Math.random() * total;
+  for (let i = 0; i < items.length; i++) { r -= weights[i]; if (r <= 0) return items[i]; }
+  return items[items.length - 1];
+}
+const randomOf = arr => arr[Math.floor(Math.random() * arr.length)];
+function generateText() {
+  const N = settings.wordCount, MAX = N + 5;
+  const scores = weakScores();
+  const picked = [], used = new Set(), covered = new Set();
+  const add = w => { picked.push(w); used.add(w); for (const l of WORD_LETTERS.get(w)) covered.add(l); };
+  // 1) about half the words target weak letters (weighted by how weak their letters are)
+  if (scores.size) {
+    const cands = WORDS.filter(w => WORD_LETTERS.get(w).some(l => scores.has(l)));
+    for (let i = 0; i < Math.round(N / 2); i++) {
+      const avail = cands.filter(w => !used.has(w));
+      if (!avail.length) break;
+      add(weightedPick(avail, avail.map(w => WORD_LETTERS.get(w).reduce((s, l) => s + (scores.get(l) || 0), 0))));
+    }
+  }
+  // 2) make sure every letter (incl. final forms) appears at least once
+  while (picked.length < MAX) {
+    const missing = new Set(HEB_LETTERS.filter(l => !covered.has(l)));
+    if (!missing.size) break;
+    let best = 0, bestWords = [];
+    for (const w of WORDS) {
+      if (used.has(w)) continue;
+      let g = 0;
+      for (const l of WORD_LETTERS.get(w)) if (missing.has(l)) g++;
+      if (g > best) { best = g; bestWords = [w]; } else if (g === best && g > 0) bestWords.push(w);
+    }
+    if (!best) break;
+    add(randomOf(bestWords));
+  }
+  // 3) fill up with random words
+  while (picked.length < N) { const w = randomOf(WORDS); if (!used.has(w)) add(w); }
+  for (let i = picked.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [picked[i], picked[j]] = [picked[j], picked[i]]; }
+  return picked.join(' ');
+}
+
+/* ================= translation tooltip ================= */
+const PREFIX_MEANING = { 'ו': 've- = and', 'ה': 'ha- = the', 'ב': 'be- = in', 'ל': 'le- = to, for', 'מ': 'mi- = from', 'ש': 'she- = that', 'כ': 'ke- = like, as' };
+/* Finds a word in the dictionary, also with up to three common one-letter prefixes (e.g. ו + ב + בית). */
+function lookupWord(w) {
+  if (DICT.has(w)) return { base: w, pre: '', ...DICT.get(w) };
+  for (let n = 1; n <= 3 && w.length - n >= 2; n++) {
+    const pre = w.slice(0, n);
+    if (![...pre].every(c => PREFIX_MEANING[c])) break;
+    const base = w.slice(n);
+    if (DICT.has(base)) return { base, pre, ...DICT.get(base) };
+  }
+  return null;
+}
+const wordTip = $('wordTip');
+const WORD_TIP_MS = 3000;
+let wordTipTimer = 0, wordTipWord = -1;
+/* ---------- online lookup (Google Translate) for words that are not in the built-in dictionary ---------- */
+const TR_KEY = 'hebrew-typing-trainer.translations.v1';
+const TR_MAX = 3000;
+const onlineCache = new Map();
+try { const o = JSON.parse(localStorage.getItem(TR_KEY) || 'null'); if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) if (v && typeof v.e === 'string') onlineCache.set(k, v); } catch (_) { /* ignore */ }
+function saveTrCache() {
+  while (onlineCache.size > TR_MAX) onlineCache.delete(onlineCache.keys().next().value);
+  try { localStorage.setItem(TR_KEY, JSON.stringify(Object.fromEntries(onlineCache))); } catch (_) { /* storage full or blocked */ }
+}
+/* Reads Google's reply: [ [[translation, source, ...], ..., [null, null, null, pronunciation]], [[part of speech, [meanings], ..., base form]], ... ] */
+function parseGoogle(d) {
+  if (!Array.isArray(d) || !Array.isArray(d[0])) return null;
+  const e = d[0].filter(s => Array.isArray(s) && typeof s[0] === 'string').map(s => s[0]).join('').trim();
+  if (!e || HEB_RE.test(e)) return null;                       // no translation (Hebrew echoed back)
+  const rm = d[0].find(s => Array.isArray(s) && s[0] == null && typeof s[3] === 'string');
+  const b = Array.isArray(d[1]) && Array.isArray(d[1][0]) ? d[1][0] : null;
+  const terms = b && Array.isArray(b[1]) ? b[1].filter(x => typeof x === 'string') : [];
+  const alt = terms.filter(x => x.toLowerCase() !== e.toLowerCase()).slice(0, 4);
+  return { e, p: rm ? rm[3] : '', pos: b && typeof b[0] === 'string' ? b[0] : '', alt, terms, base: b && typeof b[3] === 'string' ? b[3] : '' };
+}
+/* Google's dictionary part sometimes describes a different word (e.g. a noun for a verb form).
+   Only show it when one of its meanings matches the translation, e.g. "books" and "book". */
+function dictMatches(res) {
+  const words = res.e.toLowerCase().split(/[^a-z]+/).filter(w => w.length >= 3);
+  return (res.terms || []).some(t => { const tl = t.toLowerCase(); return words.some(w => w.startsWith(tl) || tl.startsWith(w)); });
+}
+const pendingTr = new Map();
+let onlineFailHinted = false;
+function translateOnline(text) {
+  if (onlineCache.has(text)) return Promise.resolve(onlineCache.get(text));
+  if (pendingTr.has(text)) return pendingTr.get(text);
+  const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 5000);
+  const url = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=iw&tl=en&dt=t&dt=bd&dt=rm&q=' + encodeURIComponent(text);
+  const p = fetch(url, { signal: ctrl.signal, credentials: 'omit', referrerPolicy: 'no-referrer' })
+    .then(r => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
+    .then(data => { const res = parseGoogle(data); if (res) { onlineCache.set(text, res); saveTrCache(); } return res; })
+    .catch(() => {
+      if (!onlineFailHinted) { onlineFailHinted = true; hint('Online translation is not available right now (no internet connection, or it is blocked). Built-in words are still translated.'); }
+      return null;
+    })
+    .finally(() => { clearTimeout(timer); pendingTr.delete(text); });
+  pendingTr.set(text, p);
+  return p;
+}
+const stripMarks = s => s.replace(/\p{M}/gu, '');
+function wordLetters(w) {
+  const wd = state.words[w];
+  let letters = '';
+  for (let i = wd.start; i < wd.end; i++) if (HEB_RE.test(state.targets[i].ch)) letters += state.targets[i].ch;
+  return letters;
+}
+/* Called when the cursor reaches a word: fetch its translation early, so the tooltip is ready when the word is done. */
+function prefetchWord(w) {
+  if (!settings.showTranslation || !settings.onlineTranslate || w < 0) return;
+  if (!DICT.has(wordLetters(w))) translateOnline(state.words[w].say);
+}
+function onlineParts(res, letters) {
+  const parts = [];
+  if (res.p) parts.push(mk('span', 'wt-pron', '≈ ' + res.p));   // Google's pronunciation is approximate
+  parts.push(mk('span', 'wt-en', res.e));
+  if (dictMatches(res)) {
+    const line = mk('span', 'wt-pre');
+    if (res.alt.length) line.append((res.pos ? `(${res.pos}) ` : '') + res.alt.join(', '));
+    if (res.base && stripMarks(res.base) !== letters) line.append((res.alt.length ? ' · ' : '') + 'base form ', mk('bdi', null, res.base));
+    if (line.childNodes.length) parts.push(line);
+  }
+  parts.push(mk('span', 'wt-src', 'Google Translate'));
+  return parts;
+}
+
+/* Order: exact built-in word -> online (if allowed) -> built-in word with prefixes (offline fallback). */
+function showWordTip(w) {
+  const letters = wordLetters(w), say = state.words[w].say;
+  if (DICT.has(letters)) { displayTip(w, dictParts({ base: letters, pre: '', ...DICT.get(letters) })); return; }
+  const offline = () => { const hit = lookupWord(letters); if (hit) displayTip(w, dictParts(hit)); else hideWordTip(); };
+  if (!settings.onlineTranslate) { offline(); return; }
+  const cached = onlineCache.get(say);
+  if (cached) { displayTip(w, onlineParts(cached, letters)); return; }
+  displayTip(w, [mk('span', 'wt-en', 'translating…')], true);
+  translateOnline(say).then(res => {
+    if (wordTipWord !== w) return;               // you moved on; the result stays cached
+    if (res) displayTip(w, onlineParts(res, letters)); else offline();
+  });
+}
+function dictParts(hit) {
+  const parts = [mk('span', 'wt-pron', hit.p), mk('span', 'wt-en', hit.e)];
+  if (hit.pre) {
+    const note = mk('span', 'wt-pre');
+    [...hit.pre].forEach((c, i) => { note.append(i ? ' + ' : 'prefix ', mk('bdi', null, c), ' ' + PREFIX_MEANING[c]); });
+    note.append(' \u00B7 word ', mk('bdi', null, hit.base));
+    parts.push(note);
+  }
+  return parts;
+}
+function displayTip(w, parts, waiting) {
+  wordTip.replaceChildren(...parts);
+  wordTipWord = w;
+  wordTip.hidden = false;
+  if (!placeWordTip()) { hideWordTip(); return; }
+  clearTimeout(wordTipTimer);
+  wordTipTimer = setTimeout(hideWordTip, waiting ? 6000 : WORD_TIP_MS);   // 3 s from when the translation is shown
+}
+/* Positions the tooltip above its word (below it when there is no room). Returns false if the word is out of view. */
+function placeWordTip() {
+  const wd = state.words[wordTipWord];
+  if (!wd || !origSpans[wd.start] || !origSpans[wd.end - 1]) return false;
+  const a = origSpans[wd.start].getBoundingClientRect(), b = origSpans[wd.end - 1].getBoundingClientRect();
+  const box = origEl.getBoundingClientRect();
+  const r = Math.abs(a.top - b.top) < 4
+    ? { left: Math.min(a.left, b.left), right: Math.max(a.right, b.right), top: Math.min(a.top, b.top), bottom: Math.max(a.bottom, b.bottom) }
+    : a;                                         // a word broken over two lines: point at its first letter
+  if (r.bottom < box.top || r.top > box.bottom) return false;
+  const tw = wordTip.offsetWidth, th = wordTip.offsetHeight, mid = (r.left + r.right) / 2;
+  const x = clamp(mid - tw / 2, 8, Math.max(8, document.documentElement.clientWidth - tw - 8));
+  let y = r.top - th - 10, below = false;
+  if (y < 4) { y = r.bottom + 10; below = true; }
+  wordTip.classList.toggle('below', below);
+  wordTip.style.left = x + 'px';
+  wordTip.style.top = y + 'px';
+  wordTip.style.setProperty('--arrow-x', clamp(mid - x, 14, tw - 14) + 'px');
+  return true;
+}
+function hideWordTip() { clearTimeout(wordTipTimer); wordTip.hidden = true; wordTipWord = -1; }
+origEl.addEventListener('scroll', () => { if (!wordTip.hidden && !placeWordTip()) hideWordTip(); }, { passive: true });
+window.addEventListener('scroll', () => { if (!wordTip.hidden && !placeWordTip()) hideWordTip(); }, { passive: true });
+window.addEventListener('resize', hideWordTip);
+
+/* ================= My Progress ================= */
+const MIN_LETTERS = 20;                      // sessions with fewer typed letters don't count for rating, graph, records, streak, badges
+const GRAPH_SESSIONS = 30;
+const LEVELS = [[0, 'Beginner'], [20, 'Learner'], [40, 'Intermediate'], [60, 'Advanced'], [80, 'Expert']];
+const isCounted = p => p.k >= MIN_LETTERS;
+const accOf = p => (p.k ? (p.k - p.e) / p.k : 0);
+const lpmOf = p => (p.ms && p.ms >= 5000 ? (p.k - p.e) / (p.ms / 60000) : null);
+const tsOf = p => p.last || p.t;
+const dayIndex = ts => Math.floor((ts - new Date(ts).getTimezoneOffset() * 60000) / 86400000);
+const pct = v => Math.round(v * 100) + '%';
+const num = v => Math.round(v).toLocaleString('en-US');
+const fmtDate = ts => new Date(ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const fmtDateTime = ts => fmtDate(ts) + ', ' + new Date(ts).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+function fmtDur(ms) {
+  if (ms > 0 && ms < 60000) return `${Math.max(1, Math.round(ms / 1000))} s`;
+  const m = Math.round(ms / 60000);
+  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
+}
+function relDay(ts) {
+  const d = dayIndex(Date.now()) - dayIndex(ts);
+  return d <= 0 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`;
+}
+function aggregate(entries) {
+  let k = 0, e = 0, ck = 0, ms = 0;
+  for (const p of entries) { k += p.k; e += p.e; if (lpmOf(p) != null) { ck += p.k - p.e; ms += p.ms; } }
+  return { k, acc: k ? (k - e) / k : null, lpm: ms ? ck / (ms / 60000) : null };
+}
+/* Beginner-friendly score over the last 5 rated sessions: 70% accuracy (80% = 0 points, 100% = full), 30% speed (120 letters/min = full). */
+function skillScore(counted) {
+  const recent = counted.slice(-5);
+  if (!recent.length) return null;
+  const a = aggregate(recent);
+  const accPts = clamp((a.acc - 0.8) / 0.2, 0, 1);
+  const spdPts = a.lpm == null ? null : clamp(a.lpm / 120, 0, 1);
+  return { score: Math.round(100 * (spdPts == null ? accPts : 0.7 * accPts + 0.3 * spdPts)), acc: a.acc, lpm: a.lpm, n: recent.length };
+}
+function levelOf(score) {
+  let i = 0;
+  LEVELS.forEach(([min], j) => { if (score >= min) i = j; });
+  const lo = LEVELS[i][0], next = LEVELS[i + 1];
+  return { name: LEVELS[i][1], next: next ? next[1] : null, toNext: next ? next[0] - score : 0, frac: next ? (score - lo) / (next[0] - lo) : (score - lo) / (100 - lo) };
+}
+function streaks(counted) {
+  const days = [...new Set(counted.map(p => dayIndex(tsOf(p))))].sort((a, b) => a - b);
+  let best = 0, run = 0, prev = null;
+  for (const d of days) { run = prev !== null && d === prev + 1 ? run + 1 : 1; best = Math.max(best, run); prev = d; }
+  const set = new Set(days), today = dayIndex(Date.now());
+  const start = set.has(today) ? today : set.has(today - 1) ? today - 1 : null;
+  let cur = 0;
+  if (start !== null) for (let d = start; set.has(d); d--) cur++;
+  return { cur, best, today: set.has(today) };
+}
+function period(all, fromDay, toDay) {
+  const inRange = all.filter(p => { const d = dayIndex(tsOf(p)); return d >= fromDay && d <= toDay; });
+  const a = aggregate(inRange.filter(isCounted));
+  return { acc: a.acc, lpm: a.lpm, ms: inRange.reduce((s, p) => s + (p.ms || 0), 0), n: inRange.length };
+}
+function records(counted) {
+  let fast = null, acc = null, run = null;
+  for (const p of counted) {
+    const l = lpmOf(p), a = accOf(p);
+    if (l != null && (!fast || l > fast.v)) fast = { v: l, t: tsOf(p) };
+    if (!acc || a > acc.v || (a === acc.v && p.k > acc.k)) acc = { v: a, k: p.k, t: tsOf(p) };
+    if (p.run != null && (!run || p.run > run.v)) run = { v: p.run, t: tsOf(p) };
+  }
+  return { fast, acc, run };
+}
+function todayGoal(all) {
+  const today = dayIndex(Date.now());
+  let ms = 0, texts = 0;
+  for (const p of all) if (dayIndex(tsOf(p)) === today) { ms += p.ms || 0; if (p.done) texts++; }
+  const byTexts = settings.goalType === 'texts';
+  const value = byTexts ? texts : ms / 60000, target = byTexts ? settings.goalTexts : settings.goalMinutes;
+  return { byTexts, value, target, reached: value >= target };
+}
+/* Letter statistics over a window of recent letter sessions (null = all, including the archive). */
+function letterWindow(n) {
+  const agg = emptyAgg(), ss = store.sessions;
+  if (!n) mergeInto(agg, store.archive);
+  for (let i = n ? Math.max(0, ss.length - n) : 0; i < ss.length; i++) mergeInto(agg, ss[i]);
+  return agg;
+}
+function allLettersMastered() {
+  const w = letterWindow(10);
+  return HEB_LETTERS.every(L => (w.att[L] || 0) >= 5 && ((w.miss[L] && w.miss[L].n) || 0) / w.att[L] < 0.05);
+}
+function progressFacts() {
+  const all = store.progress, counted = all.filter(isCounted);
+  let totalMs = 0, letters = 0, completed = 0, perfect = 0;
+  for (const p of all) { totalMs += p.ms || 0; letters += p.k; if (p.done) { completed++; if (p.e === 0 && isCounted(p)) perfect++; } }
+  return { all, counted, totalMs, letters, completed, perfect, rec: records(counted), st: streaks(counted), sc: skillScore(counted), goal: todayGoal(all) };
+}
+const BADGES = [
+  { id: 'first', icon: '\u{1F3C1}', name: 'First text', need: 'Complete your first text', test: F => F.completed >= 1 },
+  { id: 'perfect', icon: '\u{1F48E}', name: 'Perfect text', need: 'Complete a text (20+ letters) without a single mistake', test: F => F.perfect >= 1 },
+  { id: 's10', icon: '⭐', name: '10 sessions', need: 'Practise 10 sessions with 20+ letters', test: F => F.counted.length >= 10 },
+  { id: 's50', icon: '\u{1F31F}', name: '50 sessions', need: 'Practise 50 sessions with 20+ letters', test: F => F.counted.length >= 50 },
+  { id: 'acc95', icon: '\u{1F3AF}', name: 'Sharpshooter', need: '95% accuracy in a session', test: F => !!F.rec.acc && F.rec.acc.v >= 0.95 },
+  { id: 'spd60', icon: '⚡', name: 'Quick fingers', need: '60 letters/min in a session', test: F => !!F.rec.fast && F.rec.fast.v >= 60 },
+  { id: 'spd120', icon: '\u{1F680}', name: 'Rocket', need: '120 letters/min in a session', test: F => !!F.rec.fast && F.rec.fast.v >= 120 },
+  { id: 'streak3', icon: '\u{1F525}', name: '3-day streak', need: 'Practise 3 days in a row', test: F => F.st.best >= 3 },
+  { id: 'streak7', icon: '\u{1F3C6}', name: '7-day streak', need: 'Practise 7 days in a row', test: F => F.st.best >= 7 },
+  { id: 'goal', icon: '✅', name: 'Goal getter', need: 'Reach your daily goal', test: F => F.goal.reached },
+  { id: 'hour', icon: '⏱️', name: 'Marathon', need: '1 hour of typing in total', test: F => F.totalMs >= 3600000 },
+  { id: 'master', icon: '\u{1F451}', name: 'Letter master', need: 'All 27 letters under 5% errors (last 10 sessions, 5+ tries each)', test: () => allLettersMastered() },
+  { id: 'expert', icon: '\u{1F393}', name: 'Expert', need: 'Reach a skill rating of 80', test: F => !!F.sc && F.sc.score >= 80 }
+];
+
+function setList(ul, rows) {
+  ul.replaceChildren(...rows.map(([k, v, sub]) => {
+    const li = mk('li');
+    li.append(mk('span', 'kv-k', k), mk('span', 'kv-v', v));
+    if (sub) li.append(mk('span', 'kv-sub', sub));
+    return li;
+  }));
+}
+function deltaText(now, before, fmt, unit) {
+  if (now == null) return 'no rated sessions yet';
+  if (before == null) return 'no data for the 7 days before';
+  const d = now - before;
+  if (Math.abs(d) < 0.5 / (unit === '%' ? 100 : 1)) return '▶ same as the 7 days before';
+  return (d > 0 ? '▲ ' : '▼ ') + fmt(Math.abs(d)) + (d > 0 ? ' better' : ' lower');
+}
+
+/* Renders the whole progress section. Returns badges earned now and whether the daily goal was just reached. */
+function renderProgress(opts = {}) {
+  const F = progressFacts();
+  // badges first, so this render already shows them
+  const fresh = [];
+  for (const b of BADGES) if (!store.badges[b.id] && b.test(F)) { store.badges[b.id] = Date.now(); fresh.push(b); }
+  if (fresh.length) saveStore();
+  const goalJust = F.goal.reached && state.goalWasReached === false;
+  state.goalWasReached = F.goal.reached;
+  if (!opts.silent) {
+    const msgs = [];
+    if (goalJust) msgs.push('✅ Daily goal reached!');
+    if (fresh.length) msgs.push('\u{1F3C5} Badge earned: ' + fresh.map(b => b.name).join(', '));
+    if (msgs.length) hint(msgs.join(' · '));
+  }
+
+  // skill rating
+  const sc = F.sc;
+  if (sc) {
+    const lv = levelOf(sc.score);
+    $('pgScore').textContent = sc.score;
+    $('pgLevel').textContent = lv.name;
+    $('pgLevel').hidden = false;
+    $('pgMeter').style.width = Math.round(clamp(lv.frac, 0, 1) * 100) + '%';
+    $('pgScoreNote').textContent = (lv.next ? `${lv.toNext} point${lv.toNext === 1 ? '' : 's'} to ${lv.next}. ` : 'Top level reached! ') +
+      `Based on your last ${sc.n} rated session${sc.n === 1 ? '' : 's'}: ${pct(sc.acc)} accuracy` +
+      (sc.lpm == null ? ' (speed counts from your next session on).' : `, ${Math.round(sc.lpm)} letters/min.`);
+  } else {
+    $('pgScore').textContent = '–';
+    $('pgLevel').hidden = true;
+    $('pgMeter').style.width = '0%';
+    $('pgScoreNote').textContent = `Type at least ${MIN_LETTERS} letters in a session to get your first rating.`;
+  }
+  // sessions + last session (the most recent one before the current session)
+  $('pgSessions').textContent = num(F.all.length);
+  const prev = F.all.filter(p => p !== state.prog);
+  const lastTs = prev.length ? Math.max(...prev.map(tsOf)) : null;
+  $('pgLast').textContent = (lastTs ? `Previous session: ${fmtDateTime(lastTs)} (${relDay(lastTs)})` : (F.all.length ? 'This is your first session.' : 'No sessions yet.')) +
+    ` · ${F.counted.length} rated (${MIN_LETTERS}+ letters)`;
+  // streak
+  $('pgStreak').textContent = `\u{1F525} ${F.st.cur} day${F.st.cur === 1 ? '' : 's'}`;
+  $('pgStreakNote').textContent = (F.st.today ? 'You practised today.' : F.st.cur ? 'Practise today to keep it going!' : 'Practise today to start a streak.') +
+    ` Best: ${F.st.best} day${F.st.best === 1 ? '' : 's'}.`;
+  // daily goal
+  const g = F.goal;
+  $('pgGoal').textContent = g.byTexts ? `${g.value} / ${g.target} texts` : `${Math.floor(g.value)} / ${g.target} min`;
+  $('pgGoalMeter').style.width = Math.round(clamp(g.value / g.target, 0, 1) * 100) + '%';
+  $('pgGoalNote').textContent = g.reached ? 'Goal reached today ✅' :
+    g.byTexts ? `${g.target - g.value} more text${g.target - g.value === 1 ? '' : 's'} to go.` : `${Math.max(1, Math.ceil(g.target - g.value))} more min to go.`;
+  // last 7 days vs the 7 days before
+  const today = dayIndex(Date.now());
+  const wNow = period(F.all, today - 6, today), wBefore = period(F.all, today - 13, today - 7);
+  setList($('pgWeek'), [
+    ['Accuracy', wNow.acc == null ? '–' : pct(wNow.acc), deltaText(wNow.acc, wBefore.acc, v => Math.round(v * 100) + '%', '%')],
+    ['Speed', wNow.lpm == null ? '–' : `${Math.round(wNow.lpm)} letters/min`, deltaText(wNow.lpm, wBefore.lpm, v => Math.round(v) + ' letters/min')],
+    ['Practice time', fmtDur(wNow.ms), wBefore.n ? deltaText(wNow.ms / 60000, wBefore.ms / 60000, v => Math.round(v) + ' min').replace(' better', ' more').replace(' lower', ' less') : 'no data for the 7 days before']
+  ]);
+  // personal bests
+  const r = F.rec;
+  setList($('pgBests'), [
+    ['Fastest', r.fast ? `${Math.round(r.fast.v)} letters/min` : '–', r.fast ? fmtDate(r.fast.t) : ''],
+    ['Most accurate', r.acc ? pct(r.acc.v) : '–', r.acc ? fmtDate(r.acc.t) : ''],
+    ['Longest run without a mistake', r.run ? `${num(r.run.v)} letters` : '–', r.run ? fmtDate(r.run.t) : '']
+  ]);
+  // totals
+  setList($('pgTotals'), [
+    ['Practice time', fmtDur(F.totalMs), ''],
+    ['Letters typed', num(F.letters), ''],
+    ['Texts completed', num(F.completed), ''],
+    ['Sessions', num(F.all.length), '']
+  ]);
+  // badges: all shown, locked ones greyed with what is needed
+  const earned = BADGES.filter(b => store.badges[b.id]).length;
+  $('pgBadgeCount').textContent = `(${earned} of ${BADGES.length})`;
+  $('pgBadges').replaceChildren(...BADGES.map(b => {
+    const on = !!store.badges[b.id];
+    const li = mk('li', 'bdg' + (on ? ' on' : ''));
+    li.append(mk('span', 'b-icon', b.icon), mk('span', 'b-name', b.name), mk('span', 'b-sub', on ? 'Earned ' + fmtDate(store.badges[b.id]) : b.need));
+    li.title = b.need;
+    return li;
+  }));
+  renderCharts(F);
+  return { fresh, goalJust };
+}
+
+/* What the Done banner adds after a completed text. */
+function completionFeedback() {
+  const p = state.prog;
+  if (!isCounted(p)) return [`Texts with at least ${MIN_LETTERS} letters count for your rating and records.`];
+  const prev = store.progress.filter(x => x !== p && isCounted(x));
+  if (!prev.length) return ['Your first rated text! Keep going to see your progress.'];
+  const msgs = [], before = records(prev), myL = lpmOf(p), myA = accOf(p);
+  if (myL != null && before.fast && myL > before.fast.v) msgs.push(`\u{1F3C6} New record: your fastest text (${Math.round(myL)} letters/min)!`);
+  if (before.acc && myA > before.acc.v) msgs.push(`\u{1F3C6} New record: your most accurate text (${pct(myA)})!`);
+  if (before.run && p.run > before.run.v) msgs.push(`\u{1F3C6} New record: ${p.run} letters in a row without a mistake!`);
+  const avg = aggregate(prev.slice(-5));
+  if (myL != null && avg.lpm != null) {
+    const d = Math.round(myL - avg.lpm);
+    msgs.push(d > 0 ? `⚡ ${d} letters/min faster than your recent average.` : d < 0 ? `${-d} letters/min slower than your recent average: accuracy first, speed will follow.` : 'Right on your recent average speed.');
+  }
+  if (avg.acc != null) {
+    const d = Math.round((myA - avg.acc) * 100);
+    if (d > 0) msgs.push(`\u{1F3AF} Accuracy ${d}% above your recent average.`);
+    else if (d < 0) msgs.push(`Accuracy ${-d}% below your recent average.`);
+  }
+  if (p.e === 0) msgs.push('\u{1F48E} No mistakes at all!');
+  return msgs;
+}
+
+/* ---------- charts: accuracy and speed per session, two small charts sharing the session axis ---------- */
+let chartData = [];
+function renderCharts(F) {
+  const counted = F.counted;
+  chartData = counted.slice(-GRAPH_SESSIONS).map(p => ({ p, no: store.progress.indexOf(p) + 1, acc: accOf(p) * 100, lpm: lpmOf(p) }));
+  drawChart($('chartAcc'), chartData.map(d => d.acc), {
+    color: 'var(--series-1)', fmt: v => Math.round(v) + '%', empty: `No rated sessions yet (${MIN_LETTERS}+ letters).`,
+    domain: vals => [Math.max(0, Math.min(80, Math.floor((Math.min(...vals) - 2) / 10) * 10)), 100]
+  });
+  drawChart($('chartSpd'), chartData.map(d => d.lpm), {
+    color: 'var(--series-2)', fmt: v => String(Math.round(v)),
+    empty: chartData.length ? 'Speed is measured from your next session on.' : `No rated sessions yet (${MIN_LETTERS}+ letters).`,
+    domain: vals => [0, Math.max(40, Math.ceil(Math.max(...vals) * 1.15 / 20) * 20)]
+  });
+  // table view (same sessions as the graph)
+  const tbl = mk('table', 'pg-table');
+  const head = mk('tr');
+  for (const h of ['Session', 'Date', 'Letters', 'Accuracy', 'Speed (letters/min)', 'Completed']) head.append(mk('th', null, h));
+  tbl.append(head);
+  for (const d of chartData.slice().reverse()) {
+    const tr = mk('tr');
+    for (const v of [String(d.no), fmtDateTime(tsOf(d.p)), num(d.p.k), pct(d.acc / 100), d.lpm == null ? '–' : String(Math.round(d.lpm)), d.p.done ? 'yes' : 'no']) tr.append(mk('td', null, v));
+    tbl.append(tr);
+  }
+  $('pgTable').replaceChildren(chartData.length ? tbl : mk('p', 'missed-empty', 'No rated sessions yet.'));
+}
+const SVGNS = 'http://www.w3.org/2000/svg';
+const svgEl = (tag, attrs) => { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+function drawChart(box, vals, o) {
+  box.replaceChildren();
+  const known = vals.filter(v => v != null);
+  if (!known.length) { box.append(mk('p', 'chart-empty', o.empty)); box._geo = null; return; }
+  const W = Math.max(260, box.clientWidth || 400), H = 170, m = { l: 36, r: 44, t: 12, b: 24 };
+  let [y0, y1] = o.domain(known);
+  const raw = (y1 - y0) / 4 || 1, pow = 10 ** Math.floor(Math.log10(raw)), f = raw / pow;
+  const step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * pow;   // round tick steps (1, 2, 5 x 10^n)
+  y1 = y0 + Math.ceil((y1 - y0) / step) * step;
+  const n = vals.length;
+  const x = i => m.l + (n === 1 ? (W - m.l - m.r) / 2 : i * (W - m.l - m.r) / (n - 1));
+  const y = v => m.t + (1 - (v - y0) / (y1 - y0 || 1)) * (H - m.t - m.b);
+  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', 'aria-label': box.dataset.label || '' });
+  // recessive grid + y labels
+  for (let v = y0; v <= y1 + step / 1000; v += step) {
+    const yy = y(v);
+    svg.append(svgEl('line', { x1: m.l, x2: W - m.r, y1: yy, y2: yy, class: 'grid' }));
+    const t = svgEl('text', { x: m.l - 6, y: yy + 4, class: 'axis', 'text-anchor': 'end' }); t.textContent = o.fmt(v); svg.append(t);
+  }
+  // x labels: first, middle, last session number
+  [...new Set([0, Math.floor((n - 1) / 2), n - 1])].forEach(i => {
+    const t = svgEl('text', { x: x(i), y: H - 6, class: 'axis', 'text-anchor': n === 1 ? 'middle' : i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle' });
+    t.textContent = '#' + chartData[i].no; svg.append(t);
+  });
+  // 2px line, broken where a value is missing
+  let d = '', pen = false;
+  vals.forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1); pen = true; });
+  svg.append(svgEl('path', { d, class: 'line', stroke: o.color }));
+  // single points that have no neighbour get a dot so they are visible
+  vals.forEach((v, i) => { if (v != null && vals[i - 1] == null && vals[i + 1] == null && i !== n - 1) svg.append(svgEl('circle', { cx: x(i), cy: y(v), r: 3, fill: o.color })); });
+  // last value: marker with surface ring + direct label
+  let li = n - 1; while (li >= 0 && vals[li] == null) li--;
+  if (li >= 0) {
+    svg.append(svgEl('circle', { cx: x(li), cy: y(vals[li]), r: 4, fill: o.color, class: 'ring' }));
+    const t = svgEl('text', { x: x(li) + 8, y: y(vals[li]) + 4, class: 'direct' }); t.textContent = o.fmt(vals[li]); svg.append(t);
+  }
+  // hover layer: crosshair + marker (driven for both charts together)
+  const cross = svgEl('line', { y1: m.t, y2: H - m.b, class: 'cross', visibility: 'hidden' });
+  const dot = svgEl('circle', { r: 4, fill: o.color, class: 'ring', visibility: 'hidden' });
+  const hit = svgEl('rect', { x: m.l - 10, y: 0, width: W - m.l - m.r + 20, height: H, fill: 'transparent' });
+  svg.append(cross, dot, hit);
+  box.append(svg);
+  box._geo = { x, y, n, vals, cross, dot, svg, W, m };
+  hit.addEventListener('pointermove', ev => {
+    const rect = svg.getBoundingClientRect(), px = (ev.clientX - rect.left) * (W / rect.width);
+    const i = n === 1 ? 0 : clamp(Math.round((px - m.l) / ((W - m.l - m.r) / (n - 1))), 0, n - 1);
+    showHover(i, ev);
+  });
+  hit.addEventListener('pointerleave', hideHover);
+}
+function showHover(i, ev) {
+  for (const box of [$('chartAcc'), $('chartSpd')]) {
+    const g = box._geo; if (!g) continue;
+    g.cross.setAttribute('x1', g.x(i)); g.cross.setAttribute('x2', g.x(i)); g.cross.setAttribute('visibility', 'visible');
+    const v = g.vals[i];
+    if (v == null) g.dot.setAttribute('visibility', 'hidden');
+    else { g.dot.setAttribute('cx', g.x(i)); g.dot.setAttribute('cy', g.y(v)); g.dot.setAttribute('visibility', 'visible'); }
+  }
+  const d = chartData[i], tip = $('chartTip'), wrap = $('chartsWrap').getBoundingClientRect();
+  tip.replaceChildren(
+    mk('strong', null, `${Math.round(d.acc)}% accuracy`), mk('br'),
+    mk('strong', null, d.lpm == null ? 'speed not measured' : `${Math.round(d.lpm)} letters/min`), mk('br'),
+    document.createTextNode(`Session ${d.no} · ${fmtDateTime(tsOf(d.p))} · ${num(d.p.k)} letters${d.p.done ? ' · completed' : ''}`));
+  tip.hidden = false;
+  const left = clamp(ev.clientX - wrap.left + 14, 0, Math.max(0, wrap.width - tip.offsetWidth));
+  tip.style.left = left + 'px';
+  tip.style.top = Math.max(0, ev.clientY - wrap.top - tip.offsetHeight - 12) + 'px';
+}
+function hideHover() {
+  for (const box of [$('chartAcc'), $('chartSpd')]) {
+    const g = box._geo; if (!g) continue;
+    g.cross.setAttribute('visibility', 'hidden'); g.dot.setAttribute('visibility', 'hidden');
+  }
+  $('chartTip').hidden = true;
+}
+let chartResizeRaf = 0;
+if ('ResizeObserver' in window) {
+  new ResizeObserver(() => { cancelAnimationFrame(chartResizeRaf); chartResizeRaf = requestAnimationFrame(() => renderCharts(progressFacts())); }).observe($('chartsWrap'));
+}
+
+/* ---------- letter heatmap on the on-screen keyboard ---------- */
+let heatOn = false;
+function updateHeatmap() {
+  kbEl.classList.toggle('heat', heatOn);
+  $('heatLegend').hidden = !heatOn;
+  $('heatBtn').setAttribute('aria-pressed', heatOn ? 'true' : 'false');
+  $('heatBtn').title = heatOn ? 'Hide my weak letters' : 'Show my weak letters on the keyboard';
+  for (const els of keyEls.values()) for (const el of els) { el.classList.remove('h-good', 'h-warn', 'h-bad', 'h-none'); const p = el.querySelector('.pct'); if (p) p.remove(); }
+  if (!heatOn) return;
+  const hs = settings.historySessions, w = letterWindow(hs === 'all' ? null : parseInt(hs, 10) || 5);
+  const perKey = new Map();                       // a key can carry two letters (e.g. a final form with Shift)
+  for (const L of HEB_LETTERS) {
+    const spec = keyForChar.get(L); if (!spec) continue;
+    const agg = perKey.get(spec.code) || { att: 0, miss: 0 };
+    agg.att += w.att[L] || 0; agg.miss += (w.miss[L] && w.miss[L].n) || 0;
+    perKey.set(spec.code, agg);
+  }
+  for (const [code, a] of perKey) for (const el of keyEls.get(code) || []) {
+    if (a.att < 5) { el.classList.add('h-none'); continue; }
+    const rate = a.miss / a.att;
+    el.classList.add(rate < 0.05 ? 'h-good' : rate < 0.15 ? 'h-warn' : 'h-bad');
+    el.append(mk('span', 'pct', Math.round(rate * 100) + '%'));
+  }
+}
+$('heatBtn').addEventListener('click', () => { heatOn = !heatOn; updateHeatmap(); });
+
+function showDone(extra) {
+  const r = rates(), p = state.prog;
+  const tiles = [[fmtTime(r.ms), 'time'], [r.lpm, 'letters/min'], [r.wpm, 'words/min'],
+    [p && p.k ? Math.round((p.k - p.e) / p.k * 100) + '%' : '–', 'accuracy'], [String(state.wrong), 'wrong letters', 'bad']];
+  $('doneStats').replaceChildren(...tiles.map(([v, k, cls]) => { const d = mk('div', 'ds' + (cls ? ' ' + cls : '')); d.append(mk('b', null, v), mk('span', null, k)); return d; }));
+  $('doneFeedback').replaceChildren(...(extra || []).map(line => mk('li', null, line)));
+  doneBanner.hidden = false;
+  hideWordTip();
+}
+const hideDone = () => { doneBanner.hidden = true; };
+
+/* ================= status hints ================= */
+let hintTimer = 0;
+function hint(msg, warn) {
+  statusEl.textContent = msg;
+  statusEl.classList.toggle('warn', !!warn);
+  clearTimeout(hintTimer);
+  hintTimer = setTimeout(() => { statusEl.textContent = ''; }, warn ? 8000 : 4500);
+}
+const pasteMsg = $('pasteMsg');
+function showPasteMsg(text) { $('pasteMsgText').textContent = text; pasteMsg.hidden = false; }
+function hidePasteMsg() { pasteMsg.hidden = true; }
+
+/* ================= sound ================= */
+let audioCtx = null;
+function beep() {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const t = audioCtx.currentTime, o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = 'square'; o.frequency.setValueAtTime(220, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.12, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t); o.stop(t + 0.18);
+  } catch (_) { /* no audio */ }
+}
+
+/* ================= speech ================= */
+const hasSpeech = 'speechSynthesis' in window;
+let voicesChecked = false, noticeDismissed = false;
+/* Some browsers briefly report an empty voice list (e.g. while re-enumerating), so keep the last Hebrew list seen. */
+let knownHebrewVoices = [];
+function hebrewVoices() {
+  if (!hasSpeech) return [];
+  let live = [];
+  try { live = speechSynthesis.getVoices().filter(v => /^(he|iw)([-_]|$)/i.test(v.lang || '')); } catch (_) { /* ignore */ }
+  if (live.length) knownHebrewVoices = live;
+  return live.length ? live : knownHebrewVoices;
+}
+function pickVoice() {
+  const list = hebrewVoices();
+  if (!list.length) return null;
+  if (settings.voiceURI) { const v = list.find(x => x.voiceURI === settings.voiceURI); if (v) return v; }
+  return list.find(v => /natural|online|neural/i.test(v.name)) || list.find(v => v.localService) || list[0];
+}
+/* Words always play to the end; letter names cut each other off. */
+const Speech = {
+  q: [], cur: null, seq: 0, wd: 0,
+  letter(text) {
+    if (!hasSpeech) return;
+    this.q = this.q.filter(x => x.type !== 'letter');
+    if (this.cur && this.cur.type === 'letter') this.stopCurrent();
+    this.q.push({ type: 'letter', text });
+    this.pump();
+  },
+  word(text) { if (!hasSpeech || !text) return; this.q.push({ type: 'word', text }); this.pump(); },
+  say(text) { this.stopAll(); this.word(text); },
+  stopAll() { this.q = []; this.stopCurrent(); },
+  stopCurrent() {
+    if (!this.cur) return;
+    this.cur = null; clearTimeout(this.wd);
+    try { speechSynthesis.cancel(); } catch (_) { /* ignore */ }
+  },
+  pump() {
+    if (this.cur || !this.q.length) return;
+    const voice = pickVoice();
+    if (!voice) { this.q = []; return; }
+    const item = this.q.shift(), id = ++this.seq;
+    const u = new SpeechSynthesisUtterance(item.text);
+    u.voice = voice; u.lang = voice.lang; u.rate = settings.rate;
+    item.id = id; item.u = u; this.cur = item;
+    const done = () => { if (this.cur && this.cur.id === id) { this.cur = null; clearTimeout(this.wd); this.pump(); } };
+    u.onend = done; u.onerror = done;
+    this.wd = setTimeout(done, 2500 + item.text.length * 350 / settings.rate);
+    try { if (speechSynthesis.paused) speechSynthesis.resume(); speechSynthesis.speak(u); } catch (_) { done(); }
+  }
+};
+const NO_VOICE_TEXT = 'No Hebrew voice was found, so letters and words are not spoken. Microsoft Edge has built-in online Hebrew voices ' +
+  '(internet needed) and is the easiest option. Other browsers need a Hebrew voice installed in Windows ' +
+  '(Settings › Time & language › Speech › Add voices), and not every browser can use it.';
+const NO_SPEECH_TEXT = 'This browser has no speech output, so letters and words cannot be spoken.';
+function populateVoiceSelect() {
+  const list = hebrewVoices();
+  voiceSelect.replaceChildren(new Option(list.length ? 'Automatic (best Hebrew voice)' : 'No Hebrew voice found', ''));
+  for (const v of list) voiceSelect.add(new Option(`${v.name} (${v.lang})`, v.voiceURI));
+  voiceSelect.value = list.some(v => v.voiceURI === settings.voiceURI) ? settings.voiceURI : '';
+  voiceSelect.disabled = !list.length;
+  $('testVoiceBtn').disabled = !list.length;
+}
+function updateVoiceNotice() {
+  const missing = !hasSpeech || (voicesChecked && !hebrewVoices().length);
+  const text = hasSpeech ? NO_VOICE_TEXT : NO_SPEECH_TEXT;
+  const wanted = settings.spellLetters || settings.speakWordPreview || settings.speakWordDone;
+  $('voiceNoticeText').textContent = text;
+  voiceNotice.hidden = !(missing && wanted && !noticeDismissed);
+  voiceHelp.textContent = text;
+  voiceHelp.hidden = !missing;
+}
+let voicePolls = 0;
+function onVoices() {
+  /* Voices often load late; only report "missing" once the list has arrived or after a few seconds. */
+  if (hasSpeech && (speechSynthesis.getVoices().length > 0 || voicePolls >= 5)) voicesChecked = true;
+  if (!dlg.open) populateVoiceSelect();
+  updateVoiceNotice();
+}
+
+/* ================= rendering: original ================= */
+function renderOriginalSpans() {
+  const T = state.targets, frag = document.createDocumentFragment();
+  origSpans = [];
+  for (let i = 0; i < T.length; i++) {
+    const s = document.createElement('span');
+    s.className = 'ch'; s.dataset.t = i; s.textContent = T[i].disp;
+    frag.appendChild(s); origSpans.push(s);
+  }
+  origEnd = mk('span', 'end', '​');
+  frag.appendChild(origEnd);
+  origEl.replaceChildren(frag);
+  origEl.classList.toggle('empty', T.length === 0);
+  hideWordTip();
+}
+
+function updateOriginal(silent) {
+  const hi = highlightIndex(), T = state.targets, typedN = state.typed.length;
+  for (let i = 0; i < T.length; i++) {
+    const c = T[i].ch;
+    const cls = 'ch' + (c === '\n' ? ' nl' : c === ' ' ? ' sp' : '') + (i < typedN && state.ok[i] ? ' done' : '') + (i === hi ? ' hl' : '');
+    if (origSpans[i].className !== cls) origSpans[i].className = cls;
+  }
+  if (hi !== state.lastHl) {
+    state.lastHl = hi;
+    if (hi >= 0) {
+      keepVisible(origEl, origSpans[hi]);
+      if (!silent && settings.speakWordPreview && state.selStart === state.selEnd && state.wordStarts.has(hi)) {
+        Speech.word(state.words[state.wordAt[hi]].say);
+      }
+      if (!silent && state.wordStarts.has(hi)) prefetchWord(state.wordAt[hi]);
+    }
+  }
+  updateKeyHint();
+}
+
+function keepVisible(container, el) {
+  if (!el || container.scrollHeight <= container.clientHeight) return;
+  const top = el.offsetTop, h = el.offsetHeight, st = container.scrollTop, ch = container.clientHeight;
+  if (top < st + 4) container.scrollTop = Math.max(0, top - 8);
+  else if (top + h > st + ch - 4) container.scrollTop = top + h - ch + 8;
+}
+
+/* ================= rendering: typed ================= */
+function renderTyped(force) {
+  if (force || !typedEnd || !typedEnd.isConnected) {
+    typedEl.replaceChildren(); typedSpans = [];
+    typedEnd = mk('span', 'end', '​');
+    typedEl.appendChild(typedEnd);
+  }
+  const typed = state.typed, n = typed.length;
+  for (let i = 0; i < n; i++) {
+    const c = typed[i];
+    const cls = 't' + (c === '\n' ? ' nl' : '') + (state.ok[i] ? '' : ' bad');
+    let s = typedSpans[i];
+    if (!s) { s = document.createElement('span'); s.dataset.i = i; typedEl.insertBefore(s, typedEnd); typedSpans.push(s); }
+    if (s.textContent !== c) s.textContent = c;
+    if (s.className !== cls) s.className = cls;
+  }
+  while (typedSpans.length > n) typedSpans.pop().remove();
+  typedEl.classList.toggle('empty', n === 0);
+  if (document.activeElement === typedEl) {
+    setTypedSelection(state.selStart, state.selEnd);
+    keepVisible(typedEl, typedSpans[state.selStart] || typedEnd);
+  }
+}
+const typedPos = i => [(i < typedSpans.length ? typedSpans[i] : typedEnd).firstChild, 0];
+function setTypedSelection(a, b) {
+  const sel = window.getSelection();
+  if (!sel || !typedEnd) return;
+  const [n1, o1] = typedPos(a), [n2, o2] = typedPos(b);
+  try { sel.setBaseAndExtent(n1, o1, n2, o2); } catch (_) { /* ignore */ }
+}
+function domToTypedIndex(node, off) {
+  const len = state.typed.length;
+  if (node === typedEl) {
+    let n = 0;
+    const kids = typedEl.childNodes;
+    for (let i = 0; i < off && i < kids.length; i++) if (kids[i].dataset && kids[i].dataset.i !== undefined) n++;
+    return Math.min(n, len);
+  }
+  const el = node.nodeType === 3 ? node.parentElement : node;
+  if (!el || el === typedEnd || (el.classList && el.classList.contains('end'))) return len;
+  const span = el.closest('[data-i]');
+  if (!span) return len;
+  const i = +span.dataset.i;
+  return Math.min(off === 0 ? i : i + 1, len);
+}
+function focusTyped() {
+  if (document.activeElement !== typedEl) typedEl.focus({ preventScroll: true });
+  setTypedSelection(state.selStart, state.selEnd);
+}
+
+/* ================= session flow ================= */
+function setLocked(locked) {
+  if (locked === state.locked) return;
+  state.locked = locked;
+  origEl.setAttribute('contenteditable', locked ? 'false' : 'true');
+  origEl.classList.toggle('locked', locked);
+  lockBadge.hidden = !locked;
+}
+
+function afterChange() {
+  const was = state.complete;
+  recount();
+  if (state.complete && !was) {
+    timerStop();
+    syncSessionTime();
+    const feedback = completionFeedback();        // compare with earlier sessions before this one counts as done
+    state.prog.done = true;
+    saveStore(true);
+    const res = renderProgress({ silent: true });
+    if (res.goalJust) feedback.push('✅ Daily goal reached!');
+    if (res.fresh.length) feedback.push('\u{1F3C5} Badge earned: ' + res.fresh.map(b => b.name).join(', '));
+    showDone(feedback);
+  }
+  else if (!state.complete && was) hideDone();
+  setLocked(state.typed.length > 0 || state.mode === 'auto');
+  renderTyped();
+  updateOriginal();
+  updateStats();
+  renderMissed();
+  updateTimerUI();
+}
+
+/* Resets timer and numbers. The session's "letters typed wrongly" are kept (also when all typed text is deleted). */
+function resetSession() {
+  state.wrong = 0; state.complete = false;
+  syncSessionTime();
+  state.sessMsBase += elapsed();               // keep the session's typing time when the timer restarts
+  timerReset(); hideDone();
+}
+
+/* Starts a new session on the current original text. */
+function restart() {
+  Speech.stopAll();
+  state.typed = []; state.selStart = state.selEnd = 0; state.lastHl = -1;
+  resetSession();
+  if (state.prog && state.progSaved) saveStore(true);   // the finished session is final now
+  startNewSession();
+  afterChange();
+  renderProgress({ silent: state.booting });
+  updateHeatmap();
+  if (state.targets.length) focusTyped(); else origEl.focus();
+}
+
+function loadOriginal(text) {
+  const clean = normalizeFull(text || '');
+  if (!clean) { hint('The pasted text is empty.', true); return; }
+  hidePasteMsg();
+  setOriginalText(clean);
+  restart();
+}
+
+function clearAll() {
+  if (state.mode === 'auto') return;
+  hidePasteMsg();
+  setOriginalText('');
+  restart();   // empties the typed text, timer and statistics, and focuses the empty original field
+}
+
+/* ================= mode: Manual Paste Text / Auto Suggest ================= */
+const MODE_KEY = 'hebrew-typing-trainer.mode.v1';
+let lastManualText = '';                       // restored when switching back to manual (same app opening only)
+function loadMode() { try { return localStorage.getItem(MODE_KEY) === 'auto' ? 'auto' : 'manual'; } catch (_) { return 'manual'; } }
+function loadGenerated() {
+  hidePasteMsg();
+  setOriginalText(generateText());
+  restart();
+}
+function updateModeUI() {
+  const auto = state.mode === 'auto';
+  for (const b of document.querySelectorAll('.seg-btn')) {
+    const on = b.dataset.mode === state.mode;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-checked', on ? 'true' : 'false');
+  }
+  $('pasteBtn').disabled = auto;
+  $('clearBtn').disabled = auto;
+  lockBadge.title = auto ? 'Read-only in Auto Suggest mode · Restart gives new words'
+                               : 'Locked while you type · click Restart or Clear to edit';
+  lockBadge.setAttribute('aria-label', lockBadge.title);
+  if (auto) hidePasteMsg();
+}
+function setMode(mode) {
+  if (mode === state.mode) return;
+  if (state.mode === 'manual') lastManualText = state.orig;
+  state.mode = mode;
+  try { localStorage.setItem(MODE_KEY, mode); } catch (_) { /* ignore */ }
+  updateModeUI();
+  if (mode === 'auto') loadGenerated();
+  else { setOriginalText(lastManualText); restart(); }
+}
+for (const b of document.querySelectorAll('.seg-btn')) b.addEventListener('click', () => { setMode(b.dataset.mode); if (currentTab !== 'practice') showTab('practice'); });
+
+/* ================= typing ================= */
+const MODIFIER_KEYS = new Set(['Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'CapsLock', 'NumLock', 'ScrollLock', 'OS', 'Fn', 'FnLock', 'Hyper', 'Super']);
+const PASS_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown', 'Tab', 'Escape', 'Backspace', 'Delete', 'ContextMenu', 'Insert']);
+
+function codeFromKey(k) {
+  if (!k || k.length !== 1) return '';
+  if (/[a-z]/i.test(k)) return 'Key' + k.toUpperCase();
+  if (/\d/.test(k)) return 'Digit' + k;
+  if (k === ' ') return 'Space';
+  return '';
+}
+/* A Latin letter from a key press: uses the OS character when it is Latin, otherwise the printed key label. */
+function latinFromEvent(e, code, upper) {
+  if (e.key && /^[a-zA-Z]$/.test(e.key)) return e.key;
+  const l = latinLabel(code, labelLayout()).toLowerCase();
+  return upper ? l.toUpperCase() : l;
+}
+const singleChar = k => (k && [...k].length === 1 ? k : null);
+
+function charFromEvent(e, expected) {
+  const code = e.code || codeFromKey(e.key);
+  if (code === 'Enter' || code === 'NumpadEnter' || e.key === 'Enter') return '\n';
+  if (code === 'Space' || e.key === ' ') return ' ';
+  const altGr = e.ctrlKey && e.altKey;
+  if (code.startsWith('Numpad')) return singleChar(e.key);
+  const letterKey = /^Key[A-Z]$/.test(code);
+  const caps = !!(e.getModifierState && e.getModifierState('CapsLock'));
+  if (!altGr && letterKey && expected && isLatinLetter(expected)) return latinFromEvent(e, code, e.shiftKey !== caps);
+
+  const mode = settings.inputMode;
+  if (mode === 'os') return singleChar(e.key);
+  if (mode === 'phonetic') {
+    if (altGr) return null;
+    if (letterKey) {
+      const m = PHON[latinFromEvent(e, code, false).toLowerCase()];
+      return m ? (e.shiftKey ? (m[1] || m[0]) : m[0]) : null;
+    }
+    return singleChar(e.key);
+  }
+  // 'map': standard Israeli layout by physical key
+  if (altGr) return code === 'Digit4' ? '₪' : code === 'KeyE' ? '€' : null;
+  const m = HEB[code];
+  if (!m) return singleChar(e.key);
+  if (e.shiftKey) return letterKey ? latinFromEvent(e, code, true) : (m[1] || m[0]);
+  return m[0];
+}
+function charFromText(c) {
+  const exp = state.targets[state.selStart] && state.targets[state.selStart].ch;
+  if (exp && isLatinLetter(exp)) return c;
+  if (/^[a-z]$/.test(c)) {
+    if (settings.inputMode === 'map') return HEB['Key' + c.toUpperCase()][0];
+    if (settings.inputMode === 'phonetic') return (PHON[c] || [c])[0];
+  }
+  return c;
+}
+
+function onTypedKeyDown(e) {
+  if (e.isComposing || e.key === 'Process' || e.key === 'Unidentified' && !e.code) return;
+  const k = e.key;
+  if (MODIFIER_KEYS.has(k)) return;
+  if ((e.ctrlKey && !e.altKey) || e.metaKey) {
+    if (/^[zybiu]$/i.test(k) || k === 'Enter') e.preventDefault();   // no undo/redo/formatting; Ctrl+Enter = restart (document handler)
+    return;
+  }
+  if (e.altKey && !e.ctrlKey) return;               // browser shortcuts
+  if (PASS_KEYS.has(k) || /^F\d+$/.test(k)) return; // navigation and deletion are handled natively / via beforeinput
+  e.preventDefault();
+  e._handled = true;
+  const exp = state.targets[state.selStart] && state.targets[state.selStart].ch;
+  const ch = charFromEvent(e, exp);
+  if (ch == null) { flashKey(e.code, 'neutral'); return; }
+  typeChar(ch, e.code || codeFromKey(e.key));
+}
+
+function typeChar(ch, code) {
+  const T = state.targets;
+  if (!T.length) { flashKey(code, 'neutral'); hint('Paste a Hebrew text into “Original Hebrew Text” first.', true); return; }
+  const a = state.selStart, b = state.selEnd;
+  if (a === b && a > 0 && !state.ok[a - 1]) {
+    flashKey(code, 'bad');
+    if (settings.showErrors) beep();
+    hint('Fix the wrong letter first: press Backspace.', true);
+    return;
+  }
+  if (a >= T.length) {
+    flashKey(code, 'neutral');
+    if (state.complete) hint('Done! Click Restart to practise again.');
+    return;
+  }
+  const expected = T[a].ch, ok = matches(ch, expected);
+  if (a === b) { if (a < state.typed.length) state.typed[a] = ch; else state.typed.push(ch); }
+  else state.typed.splice(a, b - a, ch);
+  if (!ok) state.wrong++;
+  noteAttempt(expected, ch, ok);
+  timerStartOrResume();
+  if (ok || !settings.autoSelect) { state.selStart = state.selEnd = a + 1; }
+  else { state.selStart = a; state.selEnd = a + 1; }
+
+  flashKey(code, ok ? 'ok' : 'bad');
+  if (ok && statusEl.classList.contains('warn')) { statusEl.textContent = ''; statusEl.classList.remove('warn'); }
+  if (!ok && settings.showErrors) beep();
+  if (settings.spellLetters && LETTER_NAMES[ch]) Speech.letter(LETTER_NAMES[ch]);
+
+  afterChange();
+
+  if (ok) {
+    const w = state.wordAt[a];
+    if (w >= 0 && state.words[w].end - 1 === a && wordCorrect(w)) {   // a word was just completed correctly
+      if (settings.speakWordDone) Speech.word(state.words[w].say);
+      if (settings.showTranslation && !state.complete) showWordTip(w);   // the result card takes over at the end
+    }
+  }
+  if (!ok && settings.inputMode === 'os' && /^[A-Za-z]$/.test(ch) && HEB_RE.test(expected)) {
+    hint('Windows is not set to Hebrew. Switch with Alt+Shift or Win+Space, or choose “Works with any Windows layout” in Settings.', true);
+  }
+}
+
+function deleteTyped(type) {
+  const t = state.typed;
+  let a = state.selStart, b = state.selEnd;
+  if (a === b) {
+    switch (type) {
+      case 'deleteContentBackward': a = Math.max(0, a - 1); break;
+      case 'deleteContentForward': b = Math.min(t.length, b + 1); break;
+      case 'deleteWordBackward': while (a > 0 && isWs(t[a - 1])) a--; while (a > 0 && !isWs(t[a - 1])) a--; break;
+      case 'deleteWordForward': while (b < t.length && isWs(t[b])) b++; while (b < t.length && !isWs(t[b])) b++; break;
+      case 'deleteSoftLineBackward': case 'deleteHardLineBackward': while (a > 0 && t[a - 1] !== '\n') a--; break;
+      case 'deleteSoftLineForward': case 'deleteHardLineForward': while (b < t.length && t[b] !== '\n') b++; break;
+      default: return;
+    }
+  }
+  if (a === b) return;
+  t.splice(a, b - a);
+  state.selStart = state.selEnd = a;
+  if (!t.length) resetSession();   // all typed text deleted: timer and statistics start over
+  afterChange();
+}
+
+/* ================= events: typed field ================= */
+typedEl.addEventListener('keydown', onTypedKeyDown);
+typedEl.addEventListener('beforeinput', e => {
+  e.preventDefault();
+  const t = e.inputType;
+  if (t.startsWith('delete')) deleteTyped(t);
+  else if (t === 'insertText' && e.data) { for (const c of e.data) typeChar(charFromText(c), codeFromKey(c)); }
+  else if (t === 'insertParagraph' || t === 'insertLineBreak') typeChar('\n', 'Enter');
+  // insertFromPaste, insertFromDrop, history*, format*: blocked
+});
+typedEl.addEventListener('input', e => { if (!e.isComposing) renderTyped(true); });
+typedEl.addEventListener('compositionend', () => renderTyped(true));
+typedEl.addEventListener('dragstart', e => e.preventDefault());
+typedEl.addEventListener('dragover', e => { e.preventDefault(); if (e.dataTransfer) e.dataTransfer.dropEffect = 'none'; });
+typedEl.addEventListener('drop', e => { e.preventDefault(); hint('Dropping text here is not allowed. Type it yourself.', true); });
+let pointerFocus = false;
+typedEl.addEventListener('mousedown', () => { pointerFocus = true; });
+typedEl.addEventListener('focus', () => { if (!pointerFocus) setTypedSelection(state.selStart, state.selEnd); pointerFocus = false; });
+
+document.addEventListener('selectionchange', () => {
+  const sel = window.getSelection();
+  if (!sel || !sel.rangeCount || document.activeElement !== typedEl) return;
+  if (!typedEl.contains(sel.anchorNode) || !typedEl.contains(sel.focusNode)) return;
+  const a = domToTypedIndex(sel.anchorNode, sel.anchorOffset), f = domToTypedIndex(sel.focusNode, sel.focusOffset);
+  const s = Math.min(a, f), en = Math.max(a, f);
+  if (s === state.selStart && en === state.selEnd) return;
+  state.selStart = s; state.selEnd = en;
+  updateOriginal();
+});
+
+/* ================= events: original field ================= */
+function origPrefix(node, off) {
+  const r = document.createRange();
+  r.setStart(origEl, 0); r.setEnd(node, off);
+  return r.toString();
+}
+function applyOrigText(left, right) {
+  left = stripOrphanMarks(normalizeLight(left));
+  const full = stripOrphanMarks(left + normalizeLight(right));
+  setOriginalText(full);
+  recount();
+  updateOriginal(true);
+  updateStats();
+  placeOrigCaret(left.length);
+}
+function placeOrigCaret(off) {
+  if (document.activeElement !== origEl) return;
+  const T = state.targets;
+  let lo = 0, hi = T.length - 1, idx = -1;
+  while (lo <= hi) { const mid = (lo + hi) >> 1; if (T[mid].start <= off) { idx = mid; lo = mid + 1; } else hi = mid - 1; }
+  const sel = window.getSelection();
+  try {
+    if (idx >= 0 && off < T[idx].end) sel.collapse(origSpans[idx].firstChild, off - T[idx].start);
+    else sel.collapse(origEnd.firstChild, 0);
+  } catch (_) { /* ignore */ }
+}
+function syncOrigFromDom() {
+  if (state.locked) { renderOriginalSpans(); updateOriginal(true); return; }
+  const full = origEl.textContent;
+  const sel = window.getSelection();
+  let prefix = full;
+  if (sel && sel.rangeCount && origEl.contains(sel.focusNode)) prefix = origPrefix(sel.focusNode, sel.focusOffset);
+  applyOrigText(prefix, full.slice(prefix.length));
+}
+origEl.addEventListener('beforeinput', e => {
+  const t = e.inputType;
+  if (state.locked) { e.preventDefault(); return; }
+  if (t === 'insertParagraph' || t === 'insertLineBreak') {
+    e.preventDefault();
+    const sel = window.getSelection();
+    let a = state.orig.length, b = a;
+    if (sel && sel.rangeCount && origEl.contains(sel.anchorNode) && origEl.contains(sel.focusNode)) {
+      const p1 = normalizeLight(origPrefix(sel.anchorNode, sel.anchorOffset)).length;
+      const p2 = normalizeLight(origPrefix(sel.focusNode, sel.focusOffset)).length;
+      a = Math.min(p1, p2); b = Math.max(p1, p2);
+    }
+    applyOrigText(state.orig.slice(0, a) + '\n', state.orig.slice(b));
+    return;
+  }
+  if (t.startsWith('history') || t.startsWith('format') || t.startsWith('insertFrom')) e.preventDefault();
+});
+origEl.addEventListener('input', e => { if (!e.isComposing) syncOrigFromDom(); });
+origEl.addEventListener('compositionend', () => syncOrigFromDom());
+origEl.addEventListener('dragstart', e => e.preventDefault());
+origEl.addEventListener('dragover', e => e.preventDefault());
+origEl.addEventListener('drop', e => {
+  e.preventDefault();
+  if (state.mode === 'auto') { hint('Switch the Mode to “Manual Paste Text” to use your own text.', true); return; }
+  const text = e.dataTransfer && e.dataTransfer.getData('text/plain');
+  if (text) loadOriginal(text);
+});
+
+/* Paste: always replaces the original text and restarts; never allowed into the typed field */
+document.addEventListener('paste', e => {
+  if (dlg.open) return;
+  /* Decide by the focused element: Chromium aims clipboard events at the selection, which may still sit in the typed field. */
+  const a = document.activeElement;
+  if (a === typedEl) { e.preventDefault(); hint('Pasting into “Manually Typed Text” is not allowed. Type it yourself.', true); return; }
+  if (a && a.closest && a.closest('input, textarea, select')) return;
+  if (state.mode === 'auto') { e.preventDefault(); hint('Switch the Mode to “Manual Paste Text” to paste your own text.', true); return; }
+  e.preventDefault();
+  const text = e.clipboardData ? e.clipboardData.getData('text/plain') : '';
+  if (!text || !text.trim()) { hint('The clipboard contains no text.', true); return; }
+  loadOriginal(text);
+});
+const CTRL_V_READY = ' You can always press Ctrl+V instead: it replaces the whole text.';
+const CLIP_BLOCKED = 'The browser did not let the Paste button read the clipboard. To allow it, click the icon at the left of the ' +
+  'address bar and set “Clipboard” to “Allow” (in Edge you can also use edge://settings/content/clipboard), then click Paste again.';
+function pasteFallback(reason) {
+  showPasteMsg(reason + CTRL_V_READY);
+  origEl.focus({ preventScroll: true });   // Ctrl+V lands here and replaces the text
+  try { window.getSelection().collapse(origEl, 0); } catch (_) { /* ignore */ }
+}
+$('pasteBtn').addEventListener('click', async () => {
+  if (state.mode === 'auto') return;
+  if (!navigator.clipboard || !navigator.clipboard.readText) {
+    pasteFallback('This browser does not let the Paste button read the clipboard.');
+    return;
+  }
+  let perm = '';
+  try { perm = (await navigator.permissions.query({ name: 'clipboard-read' })).state; } catch (_) { /* not supported (e.g. Firefox) */ }
+  if (perm === 'denied') { pasteFallback(CLIP_BLOCKED); return; }
+  if (perm === 'prompt') {
+    showPasteMsg('Your browser is asking whether this page may read the clipboard: look for the small box at the top left of the ' +
+      'browser window, just below the address bar, and click “Allow”. The browser only asks once.');
+  }
+  try {
+    const text = await navigator.clipboard.readText();
+    if (!text || !text.trim()) { showPasteMsg('The clipboard contains no text. Copy a Hebrew text first, then click Paste again.'); return; }
+    loadOriginal(text);
+  } catch (_) {
+    pasteFallback(CLIP_BLOCKED);
+  }
+});
+$('pasteMsgClose').addEventListener('click', hidePasteMsg);
+$('clearBtn').addEventListener('click', clearAll);
+
+/* ================= on-screen keyboard ================= */
+const DIG = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0'];
+const keys = s => s.split('').map(c => 'Key' + c);
+const ROW0 = ['Backquote', ...DIG, 'Minus', 'Equal', ['Backspace', 2]];
+const ROW_SPACE = [['ControlLeft', 1.5], ['AltLeft', 1.5], ['Space', 9], ['AltRight', 1.5], ['ControlRight', 1.5]];
+const ROWS_ANSI = [
+  ROW0,
+  [['Tab', 1.5], ...keys('QWERTYUIOP'), 'BracketLeft', 'BracketRight', ['Backslash', 1.5]],
+  [['CapsLock', 1.75], ...keys('ASDFGHJKL'), 'Semicolon', 'Quote', ['Enter', 2.25]],
+  [['ShiftLeft', 2.25], ...keys('ZXCVBNM'), 'Comma', 'Period', 'Slash', ['ShiftRight', 2.75]],
+  ROW_SPACE
+];
+const ROWS_ISO = [
+  ROW0,
+  [['Tab', 1.5], ...keys('QWERTYUIOP'), 'BracketLeft', 'BracketRight', ['Enter', 1.5]],
+  [['CapsLock', 1.75], ...keys('ASDFGHJKL'), 'Semicolon', 'Quote', 'Backslash', ['Enter', 1.25, '⏎']],
+  [['ShiftLeft', 1.25], 'IntlBackslash', ...keys('ZXCVBNM'), 'Comma', 'Period', 'Slash', ['ShiftRight', 2.75]],
+  ROW_SPACE
+];
+const SPECIAL = {
+  Backspace: '⌫', Tab: 'Tab', CapsLock: 'Caps Lock', Enter: 'Enter', ShiftLeft: 'Shift', ShiftRight: 'Shift',
+  ControlLeft: 'Ctrl', ControlRight: 'Ctrl', AltLeft: 'Alt', AltRight: 'Alt', Space: 'Space'
+};
+const KEY_ALIAS = { NumpadEnter: 'Enter' };
+for (let d = 0; d <= 9; d++) KEY_ALIAS['Numpad' + d] = 'Digit' + d;
+let keyEls = new Map();
+
+function keyFaces(code) {
+  const letterKey = /^Key[A-Z]$/.test(code);
+  const lat = latinLabel(code, labelLayout());
+  if (settings.inputMode === 'phonetic') {
+    if (letterKey) { const m = PHON[lat.toLowerCase()]; return { n: m ? m[0] : lat.toLowerCase(), s: m ? (m[1] || m[0]) : lat, lat }; }
+    return { n: lat, s: lat, lat };
+  }
+  const m = HEB[code];
+  if (!m) return { n: lat, s: lat, lat };
+  return { n: m[0], s: letterKey ? lat.toUpperCase() : (m[1] || m[0]), lat };
+}
+
+/* Which key (and modifier) produces a character, for the next-key hint. Built together with the keyboard. */
+let keyForChar = new Map(), keyForCanon = new Map();
+const addKeyChar = (c, code, mod) => { if (c && !keyForChar.has(c)) keyForChar.set(c, { code, mod }); };
+function findKey(c) { return keyForChar.get(c) || keyForCanon.get(canon(c)) || null; }
+
+function renderKeyboard() {
+  const iso = settings.keyLabels === 'de', showLat = settings.keyLabels !== 'hebrew';
+  kbEl.replaceChildren();
+  keyEls = new Map();
+  keyForChar = new Map(); keyForCanon = new Map();
+  hintEls = []; hintSig = '';
+  for (const row of (iso ? ROWS_ISO : ROWS_ANSI)) {
+    const r = mk('div', 'kb-row'), cols = [];
+    for (const spec of row) {
+      const [code, w = 1, label] = Array.isArray(spec) ? spec : [spec];
+      cols.push(w + 'fr');
+      const el = mk('div', 'key');
+      el.dataset.code = code;
+      if (SPECIAL[code] !== undefined) {
+        el.classList.add('special');
+        el.textContent = label !== undefined ? label : (code === 'AltRight' && iso ? 'Alt Gr' : SPECIAL[code]);
+      } else {
+        const f = keyFaces(code);
+        el.append(mk('span', 'n', f.n), mk('span', 's', f.s || f.n));
+        if (showLat && f.lat) el.append(mk('span', 'lat', f.lat));
+        addKeyChar(f.n, code, null);
+        addKeyChar(f.s, code, 'shift');
+        if (/^Key[A-Z]$/.test(code)) {            // Latin letters typed via "smart Latin"
+          addKeyChar(f.lat.toLowerCase(), code, null);
+          addKeyChar(f.lat.toUpperCase(), code, 'shift');
+        }
+      }
+      r.appendChild(el);
+      if (!keyEls.has(code)) keyEls.set(code, []);
+      keyEls.get(code).push(el);
+    }
+    r.style.gridTemplateColumns = cols.join(' ');
+    kbEl.appendChild(r);
+  }
+  addKeyChar(' ', 'Space', null);
+  addKeyChar('\n', 'Enter', null);
+  if (settings.inputMode === 'map') { addKeyChar('₪', 'Digit4', 'altgr'); addKeyChar('€', 'KeyE', 'altgr'); }
+  for (const [c, v] of keyForChar) { const k = canon(c); if (!keyForCanon.has(k)) keyForCanon.set(k, v); }
+  updateKeyHint();
+  updateHeatmap();
+  Hands.layout();
+}
+
+/* Light up the key to press next: the key for the highlighted original letter, or Backspace while a wrong letter blocks. */
+let hintEls = [], hintSig = '';
+function nextKeySpec() {
+  if (!state.targets.length || state.complete) return null;
+  const p = state.selStart;
+  if (state.selStart === state.selEnd && p > 0 && state.ok[p - 1] === false) return { code: 'Backspace', mod: null };
+  const hi = highlightIndex();
+  return hi >= 0 ? findKey(state.targets[hi].ch) : null;
+}
+function updateKeyHint() {
+  const raw = nextKeySpec();
+  Hands.setTarget(raw);                           // the hands overlay has its own on/off setting
+  const spec = settings.highlightNextKey ? raw : null;
+  const sig = spec ? spec.code + '|' + (spec.mod || '') : '';
+  if (sig === hintSig) return;
+  hintSig = sig;
+  for (const el of hintEls) el.classList.remove('next');
+  hintEls = [];
+  if (!spec) return;
+  const codes = [spec.code];
+  if (spec.mod === 'shift') codes.push('ShiftLeft', 'ShiftRight');
+  if (spec.mod === 'altgr') codes.push('AltRight');
+  for (const c of codes) for (const el of keyEls.get(c) || []) { el.classList.add('next'); hintEls.push(el); }
+}
+
+const flashTimers = new Map();
+function flashKey(code, kind) {
+  if (!code) return;
+  code = KEY_ALIAS[code] || code;
+  const els = keyEls.get(code);
+  if (!els) return;
+  clearTimeout(flashTimers.get(code));
+  for (const el of els) { el.classList.remove('ok', 'bad', 'neutral'); el.classList.add(kind); }
+  flashTimers.set(code, setTimeout(() => { for (const el of els) el.classList.remove(kind); }, 320));
+}
+
+
+/* ================= hands overlay: see-through hands over the on-screen keyboard ================= */
+const Hands = (() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const stage = $('kbStage'), svg = $('handsSvg'), btn = $('handsBtn');
+  const sv = (tag, attrs, parent) => { const el = document.createElementNS(NS, tag); for (const k in attrs) el.setAttribute(k, attrs[k]); if (parent) parent.appendChild(el); return el; };
+  /* standard touch-typing finger for every key: L/R = hand, 5 = little finger, 4 ring, 3 middle, 2 index, 1 thumb */
+  const FINGER_KEYS = {
+    L5: ['Backquote', 'Digit1', 'Tab', 'KeyQ', 'CapsLock', 'KeyA', 'ShiftLeft', 'IntlBackslash', 'KeyZ', 'ControlLeft'],
+    L4: ['Digit2', 'KeyW', 'KeyS', 'KeyX'],
+    L3: ['Digit3', 'KeyE', 'KeyD', 'KeyC'],
+    L2: ['Digit4', 'Digit5', 'KeyR', 'KeyT', 'KeyF', 'KeyG', 'KeyV', 'KeyB'],
+    L1: ['AltLeft'],
+    R1: ['Space', 'AltRight'],
+    R2: ['Digit6', 'Digit7', 'KeyY', 'KeyU', 'KeyH', 'KeyJ', 'KeyN', 'KeyM'],
+    R3: ['Digit8', 'KeyI', 'KeyK', 'Comma'],
+    R4: ['Digit9', 'KeyO', 'KeyL', 'Period'],
+    R5: ['Digit0', 'Minus', 'Equal', 'Backspace', 'KeyP', 'BracketLeft', 'BracketRight', 'Backslash', 'Semicolon', 'Quote', 'Enter', 'Slash', 'ShiftRight', 'ControlRight']
+  };
+  const FINGER_OF = new Map();
+  for (const f in FINGER_KEYS) for (const c of FINGER_KEYS[f]) FINGER_OF.set(c, f);
+  const REST_KEY = { L5: 'KeyA', L4: 'KeyS', L3: 'KeyD', L2: 'KeyF', R2: 'KeyJ', R3: 'KeyK', R4: 'KeyL', R5: 'Semicolon' };
+  const LEN = { 5: 1.5, 4: 1.9, 3: 2.05, 2: 1.9 };          // knuckle to fingertip, in key rows
+  const IDS = ['L5', 'L4', 'L3', 'L2', 'L1', 'R1', 'R2', 'R3', 'R4', 'R5'];
+  const PERIOD = 1700;                                       // ms for one reach-press-return cycle
+  const reduce = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+
+  /* ---- build the SVG once ---- */
+  const defs = sv('defs', {}, svg);
+  const shapeIds = [];
+  const fingerPath = {};
+  for (const id of IDS) { fingerPath[id] = sv('path', { id: 'hf-' + id }, defs); shapeIds.push('hf-' + id); }
+  const palmPath = { L: sv('path', { id: 'hp-L' }, defs), R: sv('path', { id: 'hp-R' }, defs) };
+  shapeIds.push('hp-L', 'hp-R');
+  const grad = sv('linearGradient', { id: 'hFadeG', gradientUnits: 'userSpaceOnUse', x1: 0, x2: 0 }, defs);
+  sv('stop', { offset: 0, 'stop-color': '#fff' }, grad);
+  sv('stop', { offset: 1, 'stop-color': '#fff', 'stop-opacity': 0 }, grad);
+  const fadeMask = sv('mask', { id: 'hFade', maskUnits: 'userSpaceOnUse' }, defs);
+  const fadeRect = sv('rect', { fill: 'url(#hFadeG)' }, fadeMask);
+  const cutMask = sv('mask', { id: 'hCut', maskUnits: 'userSpaceOnUse' }, defs);
+  const cutRect = sv('rect', { fill: '#fff' }, cutMask);
+  for (const sid of shapeIds) sv('use', { href: '#' + sid, fill: '#000', stroke: 'none' }, cutMask);
+  const root = sv('g', { mask: 'url(#hFade)' }, svg);
+  const ringLayer = sv('g', { class: 'ring-layer', mask: 'url(#hCut)' }, root);
+  for (const sid of shapeIds) sv('use', { href: '#' + sid, class: 'h-ring' }, ringLayer);
+  const fillLayer = sv('g', { class: 'fill-layer' }, root);
+  for (const sid of shapeIds) sv('use', { href: '#' + sid, class: 'h-fill' }, fillLayer);
+  const actLayer = sv('g', {}, root);
+  const pathLines = [0, 1].map(() => sv('line', { class: 'h-path' }, actLayer));
+  const ripples = [0, 1].map(() => sv('circle', { class: 'h-ripple' }, actLayer));
+  const actUse = {};
+  for (const id of IDS) { actUse[id] = sv('use', { href: '#hf-' + id, class: 'h-act' }, actLayer); actUse[id].style.display = 'none'; }
+
+  /* ---- geometry (recomputed when the keyboard is drawn or resized) ---- */
+  let ready = false, W = 0, H = 0, rp = 40, px = 50, R = 18;
+  const kc = new Map();            // key code -> centre of the key inside the stage
+  const geo = {};                  // finger id -> { rest, base, r }
+
+  function capsule(b, t, r) {
+    let dx = t.x - b.x, dy = t.y - b.y, L = Math.hypot(dx, dy);
+    if (L < 0.01) { dx = 0; dy = -1; L = 1; }
+    const ux = dx / L, uy = dy / L, nx = -uy * r, ny = ux * r, f = n => n.toFixed(1);
+    return 'M' + f(b.x + nx) + ' ' + f(b.y + ny) + 'L' + f(t.x + nx) + ' ' + f(t.y + ny) +
+      'A' + f(r) + ' ' + f(r) + ' 0 0 0 ' + f(t.x - nx) + ' ' + f(t.y - ny) +
+      'L' + f(b.x - nx) + ' ' + f(b.y - ny) + 'A' + f(r) + ' ' + f(r) + ' 0 0 0 ' + f(b.x + nx) + ' ' + f(b.y + ny) + 'Z';
+  }
+  function rrect(x1, y1, x2, y2, r) {
+    const f = n => n.toFixed(1);
+    return 'M' + f(x1 + r) + ' ' + f(y1) + 'H' + f(x2 - r) + 'A' + f(r) + ' ' + f(r) + ' 0 0 1 ' + f(x2) + ' ' + f(y1 + r) +
+      'V' + f(y2) + 'H' + f(x1) + 'V' + f(y1 + r) + 'A' + f(r) + ' ' + f(r) + ' 0 0 1 ' + f(x1 + r) + ' ' + f(y1) + 'Z';
+  }
+
+  function layout() {
+    ready = false;
+    const sr = stage.getBoundingClientRect();
+    if (sr.width < 40 || sr.height < 40) return;
+    kc.clear();
+    for (const [code, els] of keyEls) {
+      const r = els[0].getBoundingClientRect();
+      kc.set(code, { x: r.left - sr.left + r.width / 2, y: r.top - sr.top + r.height / 2, w: r.width, h: r.height });
+    }
+    const A = kc.get('KeyA'), S = kc.get('KeyS'), Q = kc.get('KeyQ'), SP = kc.get('Space');
+    if (!A || !S || !Q || !SP) return;
+    W = sr.width; H = sr.height;
+    px = Math.abs(S.x - A.x); rp = Math.abs(A.y - Q.y); R = 0.36 * px;
+    svg.setAttribute('viewBox', '0 0 ' + W.toFixed(1) + ' ' + H.toFixed(1));
+    for (const m of [fadeMask, cutMask]) { m.setAttribute('x', -50); m.setAttribute('y', -50); m.setAttribute('width', W + 100); m.setAttribute('height', H + 100); }
+    for (const r of [fadeRect, cutRect]) { r.setAttribute('x', -50); r.setAttribute('y', -50); r.setAttribute('width', W + 100); r.setAttribute('height', H + 100); }
+    grad.setAttribute('y1', H - 1.9 * rp); grad.setAttribute('y2', H);
+    for (const hand of ['L', 'R']) {
+      const ids = ['2', '3', '4', '5'].map(n => hand + n);
+      const tips = ids.map(id => kc.get(REST_KEY[id]));
+      const cx = tips.reduce((a, t) => a + t.x, 0) / 4;
+      ids.forEach((id, i) => {
+        const tip = { x: tips[i].x, y: tips[i].y }, len = LEN[id[1]] * rp;
+        geo[id] = { rest: tip, base: { x: tip.x + (cx - tip.x) * 0.2, y: tip.y + len }, r: R };
+      });
+      const sign = hand === 'L' ? -1 : 1;
+      const tx = SP.x - SP.w / 2 + SP.w * (hand === 'L' ? 0.38 : 0.62);
+      const rest = { x: tx, y: SP.y };
+      geo[hand + '1'] = { rest, base: { x: tx + sign * 1.0 * px, y: SP.y + 1.0 * rp }, r: 0.4 * px };
+      const bx = ids.map(id => geo[id].base.x), by = ids.map(id => geo[id].base.y);
+      const top = by.reduce((a, b) => a + b, 0) / 4;
+      const x1 = Math.min(...bx) - R - (hand === 'R' ? 0.6 * px : 0), x2 = Math.max(...bx) + R + (hand === 'L' ? 0.6 * px : 0);
+      palmPath[hand].setAttribute('d', rrect(x1, top, x2, H + 1.6 * rp, R * 1.1));
+    }
+    ready = true;
+    rebuildActive();
+    draw(performance.now());
+    wake();
+  }
+
+  /* ---- what has to move ---- */
+  let curSpec = null, sig = '', t0 = 0;
+  const active = new Map();         // finger id -> { x, y, main }
+  function rebuildActive() {
+    active.clear();
+    const spec = curSpec;
+    if (!settings.showHands || !spec || !ready) return;
+    const main = FINGER_OF.get(spec.code), kcen = kc.get(spec.code);
+    if (!main || !kcen) return;
+    active.set(main, { x: spec.code === 'Space' ? geo.R1.rest.x : kcen.x, y: kcen.y, main: true });
+    if (spec.mod === 'shift') {                           // the little finger of the other hand holds Shift
+      const other = main[0] === 'L' ? 'R5' : 'L5', sk = kc.get(other === 'R5' ? 'ShiftRight' : 'ShiftLeft');
+      if (sk) active.set(other, { x: sk.x, y: sk.y, main: false });
+    } else if (spec.mod === 'altgr' && main !== 'R1') {   // AltGr (for ₪ and €) is pressed with the right thumb
+      const ak = kc.get('AltRight');
+      if (ak) active.set('R1', { x: ak.x, y: ak.y, main: false });
+    }
+  }
+  function setTarget(spec) {
+    const s = spec ? spec.code + '|' + (spec.mod || '') : '';
+    if (s === sig && ready) return;
+    sig = s; curSpec = spec;
+    rebuildActive();
+    t0 = performance.now();
+    draw(t0);
+    wake();
+  }
+
+  /* ---- animation ---- */
+  const ease = x => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  function profile(t) {
+    let reach = 0;
+    if (t >= 0.10 && t < 0.40) reach = ease((t - 0.10) / 0.30);
+    else if (t >= 0.40 && t < 0.60) reach = 1;
+    else if (t >= 0.60 && t < 0.90) reach = 1 - ease((t - 0.60) / 0.30);
+    const press = (t >= 0.40 && t < 0.58) ? Math.sin(Math.PI * (t - 0.40) / 0.18) : 0;
+    const hold = (t >= 0.38 && t < 0.62) ? Math.min(1, (t - 0.38) / 0.04, (0.62 - t) / 0.04) : 0;
+    return { reach, press, hold, rip: (t >= 0.40 && t < 0.64) ? (t - 0.40) / 0.24 : -1 };
+  }
+  const animating = () => settings.animateHands && !reduce.matches;
+  function draw(now) {
+    if (!ready) return;
+    const moving = animating();
+    const pr = moving ? profile(((now - t0) % PERIOD) / PERIOD) : { reach: 1, press: 0, hold: 0, rip: -1 };
+    let li = 0;
+    for (const id of IDS) {
+      const g = geo[id], a = active.get(id);
+      let tip = g.rest;
+      if (a) {
+        const k = pr.reach, dip = (a.main ? pr.press : pr.hold) * 0.16 * rp;
+        tip = { x: g.rest.x + (a.x - g.rest.x) * k, y: g.rest.y + (a.y - g.rest.y) * k };
+        const dx = g.base.x - tip.x, dy = g.base.y - tip.y, L = Math.hypot(dx, dy) || 1;
+        tip = { x: tip.x + dx / L * dip, y: tip.y + dy / L * dip };
+        actUse[id].style.display = '';
+      } else actUse[id].style.display = 'none';
+      fingerPath[id].setAttribute('d', capsule(g.base, tip, g.r));
+    }
+    pathLines.forEach(l => l.style.display = 'none');
+    ripples.forEach(c => c.style.display = 'none');
+    for (const [id, a] of active) {
+      const g = geo[id];
+      if (Math.hypot(a.x - g.rest.x, a.y - g.rest.y) > 0.25 * rp) {
+        const l = pathLines[li];
+        l.setAttribute('x1', g.rest.x.toFixed(1)); l.setAttribute('y1', g.rest.y.toFixed(1));
+        l.setAttribute('x2', a.x.toFixed(1)); l.setAttribute('y2', a.y.toFixed(1)); l.style.display = '';
+      }
+      if (pr.rip >= 0 && moving) {
+        const c = ripples[li];
+        c.setAttribute('cx', a.x.toFixed(1)); c.setAttribute('cy', a.y.toFixed(1));
+        c.setAttribute('r', (g.r * (0.5 + 0.9 * pr.rip)).toFixed(1)); c.setAttribute('opacity', (1 - pr.rip).toFixed(2)); c.style.display = '';
+      }
+      li++;
+    }
+  }
+  let raf = 0;
+  function loop(now) { raf = 0; draw(now); if (shouldRun()) raf = requestAnimationFrame(loop); }
+  const shouldRun = () => ready && settings.showHands && animating() && active.size > 0 && !document.hidden;
+  function wake() { if (!raf && shouldRun()) raf = requestAnimationFrame(loop); }
+
+  function refresh() {
+    btn.setAttribute('aria-pressed', settings.showHands ? 'true' : 'false');
+    btn.title = settings.showHands ? 'Hide the hands on the keyboard' : 'Show the hands on the keyboard';
+    rebuildActive();
+    draw(performance.now());
+    wake();
+  }
+  btn.addEventListener('click', () => {
+    settings.showHands = !settings.showHands;
+    applySettings('showHands'); saveSettings();
+    for (const el of dlg.querySelectorAll('[data-setting="showHands"]')) el.checked = settings.showHands;
+  });
+  document.addEventListener('visibilitychange', wake);
+  if (reduce.addEventListener) reduce.addEventListener('change', () => { draw(performance.now()); wake(); });
+  if (window.ResizeObserver) new ResizeObserver(() => layout()).observe(stage);
+  window.addEventListener('resize', layout);
+  return { layout, setTarget, refresh };
+})();
+
+/* ================= global keys ================= */
+function shouldRouteToTyped(e) {
+  const t = e.target;
+  if (t === origEl || origEl.contains(t)) { if (!state.locked) return false; }
+  else if (t && t.closest && t.closest('button, input, select, textarea, a, dialog')) return false;
+  if ((e.ctrlKey && !e.altKey) || e.metaKey || (e.altKey && !e.ctrlKey)) return false;
+  return e.key.length === 1 || e.key === 'Dead';
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Shift') kbEl.classList.add('shifted');
+  if (dlg.open) return;                          // Esc closes the dialog natively
+  // shortcuts: Esc = pause/resume, Ctrl+Enter = restart (new words in Auto Suggest)
+  if (e.key === 'Escape' && !e.repeat) { if (state.timer.started && !state.complete) { e.preventDefault(); togglePause(); } return; }
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.altKey) { e.preventDefault(); doRestart(); return; }
+  // typing while another tab is open brings you back to the exercise
+  if (currentTab !== 'practice' && !e._handled && isTypingKey(e) && !(e.target.closest && e.target.closest('input, select, textarea'))) {
+    showTab('practice'); onTypedKeyDown(e); return;
+  }
+  if (!e._handled && e.target !== typedEl && shouldRouteToTyped(e)) { focusTyped(); onTypedKeyDown(e); }
+  if (!e._handled) flashKey(e.code, 'neutral');
+});
+function isTypingKey(e) {
+  if ((e.ctrlKey && !e.altKey) || e.metaKey || (e.altKey && !e.ctrlKey)) return false;
+  return e.key.length === 1 || e.key === 'Dead';
+}
+
+/* ================= tabs ================= */
+let currentTab = 'practice';
+function tabAllowed(name) {
+  return !((name === 'stats' && settings.hideStats) || ((name === 'progress' || name === 'badges') && settings.hideProgress));
+}
+function showTab(name) {
+  if (!tabAllowed(name)) name = 'practice';
+  currentTab = name;
+  for (const b of document.querySelectorAll('.tab')) {
+    const on = b.dataset.tab === name;
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+    b.tabIndex = on ? 0 : -1;
+  }
+  for (const v of ['practice', 'stats', 'progress', 'badges']) $('view-' + v).hidden = v !== name;
+  hideWordTip();
+  $('chartTip').hidden = true;
+  if (name === 'progress' || name === 'badges') renderProgress({ silent: true });
+  if (name === 'practice') { if (state.targets.length) focusTyped(); else origEl.focus(); }
+}
+for (const b of document.querySelectorAll('.tab')) b.addEventListener('click', () => showTab(b.dataset.tab));
+$('nextTextBtn').addEventListener('click', () => doRestart());
+$('viewProgressBtn').addEventListener('click', () => showTab('progress'));
+$('resumeBig').addEventListener('click', () => togglePause());
+document.addEventListener('keyup', e => { if (e.key === 'Shift') kbEl.classList.remove('shifted'); });
+window.addEventListener('blur', () => kbEl.classList.remove('shifted'));
+
+/* ================= buttons ================= */
+function doRestart() {
+  if (currentTab !== 'practice') showTab('practice');
+  if (state.mode === 'auto') loadGenerated(); else restart();
+}
+$('restartBtn').addEventListener('click', doRestart);
+pauseBtn.addEventListener('click', togglePause);
+$('voiceNoticeClose').addEventListener('click', () => { noticeDismissed = true; updateVoiceNotice(); });
+
+/* ================= settings dialog ================= */
+function syncSettingsUI() {
+  for (const el of dlg.querySelectorAll('[data-setting]')) {
+    const k = el.dataset.setting;
+    if (el.type === 'checkbox') el.checked = !!settings[k];
+    else if (el !== voiceSelect) el.value = String(settings[k]);
+  }
+  populateVoiceSelect();
+  updateSettingOutputs();
+}
+function updateSettingOutputs() {
+  $('fontSizeOut').textContent = settings.fontSize + ' px';
+  $('rateOut').textContent = settings.rate.toFixed(1) + '×';
+  $('wordCountOut').textContent = settings.wordCount + ' words';
+  $('goalMinutesOut').textContent = settings.goalMinutes + ' min';
+  $('goalTextsOut').textContent = settings.goalTexts + (settings.goalTexts === 1 ? ' text' : ' texts');
+  $('goalMinutesRow').hidden = settings.goalType !== 'minutes';
+  $('goalTextsRow').hidden = settings.goalType !== 'texts';
+}
+function applySettings(key) {
+  const b = document.body.classList;
+  b.toggle('hide-kb', settings.hideKeyboard);
+  b.toggle('hide-hands', !settings.showHands);
+  b.toggle('hl-next', settings.highlightNext);
+  b.toggle('show-errors', settings.showErrors);
+  b.toggle('hide-timer', settings.hideTimer);
+  b.toggle('hide-stats', settings.hideStats);
+  b.toggle('hide-progress', settings.hideProgress);
+  if (key && /^hide/.test(key) && !tabAllowed(currentTab)) showTab('practice');
+  const root = document.documentElement.style;
+  root.setProperty('--fs', settings.fontSize + 'px');
+  root.setProperty('--fs-big', Math.round(settings.fontSize * 1.4) + 'px');
+  if (!key || key === 'inputMode' || key === 'keyLabels') renderKeyboard();
+  updateKeyHint();
+  Hands.refresh();
+  if (key === 'historySessions') updateHeatmap();
+  if (key === 'showTranslation' && !settings.showTranslation) hideWordTip();
+  if (key && /^goal/.test(key)) renderProgress({ silent: true });
+  if (key === 'hideProgress' && !settings.hideProgress) renderProgress({ silent: true });   // charts need a visible width
+  updateVoiceNotice();
+}
+function onSettingInput(e) {
+  const el = e.target, k = el.dataset && el.dataset.setting;
+  if (!k) return;
+  let v;
+  if (el.type === 'checkbox') v = el.checked;
+  else if (el.type === 'range') v = ['fontSize', 'wordCount', 'goalMinutes', 'goalTexts'].includes(k) ? parseInt(el.value, 10) : parseFloat(el.value);
+  else v = el.value;
+  if (settings[k] === v) return;
+  settings[k] = v;
+  updateSettingOutputs();
+  applySettings(k);
+  saveSettings();
+}
+dlg.addEventListener('input', onSettingInput);
+dlg.addEventListener('change', onSettingInput);
+$('settingsBtn').addEventListener('click', () => { Speech.stopAll(); syncSettingsUI(); dlg.showModal(); });
+$('resetSettingsBtn').addEventListener('click', () => {
+  settings = { ...DEFAULTS };
+  syncSettingsUI(); applySettings(); saveSettings();
+  hint('Settings reset to defaults.');
+});
+$('resetAllStatsBtn').addEventListener('click', () => {
+  if (!window.confirm('Delete the “Letters typed wrongly” statistics of all sessions? This cannot be undone.')) return;
+  resetAllStats();
+  hint('All wrongly typed letter statistics were deleted.');
+});
+$('resetProgressBtn').addEventListener('click', () => {
+  if (!window.confirm('Delete all progress (rating, graph, records, streak, badges and totals)? This cannot be undone. The letter statistics are kept.')) return;
+  resetAllProgress();
+  hint('All progress was deleted.');
+});
+$('resetCurStatsBtn').addEventListener('click', () => {
+  resetCurrentSessionStats();
+  hint('Wrongly typed letter statistics of the current session were deleted.');
+});
+$('testVoiceBtn').addEventListener('click', () => Speech.say('שָׁלוֹם! זֶה מִבְחַן קוֹל.'));
+dlg.addEventListener('close', () => { if (currentTab !== 'practice') return; if (state.targets.length) focusTyped(); else origEl.focus(); });
+
+/* ================= start ================= */
+let tickCount = 0;
+setInterval(() => {
+  if (!state.timer.running) return;
+  updateTimerUI(); updateStats();
+  if (state.progSaved) { syncSessionTime(); saveStore(); }
+  if (++tickCount % 20 === 0) renderProgress();   // every 5 s: goal, totals, badges
+}, 250);
+if (hasSpeech) {
+  try { speechSynthesis.addEventListener('voiceschanged', onVoices); } catch (_) { speechSynthesis.onvoiceschanged = onVoices; }
+  if (speechSynthesis.getVoices().length) onVoices();
+}
+/* some browsers never fire voiceschanged, so also poll for the first few seconds */
+const voicePoll = setInterval(() => { voicePolls++; onVoices(); if (voicePolls >= 10) clearInterval(voicePoll); }, 1000);
+
+window.addEventListener('pagehide', () => saveStore(true));
+window.addEventListener('beforeunload', () => saveStore(true));
+
+applySettings();
+populateVoiceSelect();
+state.mode = loadMode();
+updateModeUI();
+if (state.mode === 'auto') loadGenerated();
+else { setOriginalText(''); restart(); }
+showTab('practice');
+state.booting = false;
+})();
+</script>
+</body>
+</html>

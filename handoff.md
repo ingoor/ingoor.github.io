@@ -1,0 +1,62 @@
+This is a handoff from an earlier chat. Check it against the files in this folder, then confirm the next step with me before changing anything.
+
+## GOAL
+Continue developing **Hebrew Typing Trainer**: one self-contained HTML file (`hebrew-typing-trainer.html`, no build, no libraries, opens by double-click in Edge/Chrome, works from file://). UI is English, theme follows system light/dark. The app was started in earlier chats with another Claude instance. The full spec is in `hebrew-typing-trainer-HANDOVER_md.docx` (sections 1-16: layout, typing rules, input modes, keyboard, speech, Auto Suggest, sessions/storage, progress/badges, translation tooltip, settings, implementation notes).
+
+## DECISIONS (and why)
+Latest feature added in this chat: **see-through hands overlay on the on-screen keyboard**. Choices I picked from multiple-choice questions:
+- Hands rest on the home row; the needed finger reaches out to the next key and returns.
+- Simple outline hands, see-through, one colour; only the active finger is coloured (accent blue).
+- Animation: active finger reaches, presses down, returns, with a faint dotted path line (plus a small ripple on the key).
+
+Smaller choices I made without asking (stated to the user when delivered):
+- Both new settings default **on** and are saved with the other settings.
+- The overlay works independently of the existing "Highlight the key for the next letter" setting.
+- Respects the system "reduce motion" setting (animation off).
+- Scales with the keyboard; works with the German (ISO) and US key labels.
+- Hand shapes are plain geometry, not realistic. I offered to make them more natural if wanted (no answer yet).
+
+## MY REQUIREMENTS AND PREFERENCES
+- **Do not assume. Ask before building**, as multiple-choice questions (rounds of up to 4, recommended option first). I do not want to type answers.
+- "Make it a setting, default X" is often chosen.
+- For UI changes, wireframe options before asking worked well.
+- Small follow-ups can be built directly, stating the minor choices made.
+- Test thoroughly before delivering.
+
+## CURRENT STATUS
+The hands overlay is implemented and delivered as `hebrew-typing-trainer.html` (172,384 bytes, ~170 KB). Tested in headless Chromium (Playwright), not yet in a real Edge window with real typing:
+- No console or page errors.
+- Correct finger for far keys, Shift (other hand's little finger holds Shift), Space (thumb), AltGr (right thumb), and Backspace after a wrong letter with auto-select off.
+- Next key advances after correct typing; the "Hands" button and the settings checkboxes toggle correctly.
+- With animation off the overlay is static; with it on the frames change. Settings persist after reload.
+- No page scroll at 1280×720, 1100×700, 1440×900, 1920×1080; dark mode and German ISO layout look fine.
+
+## NEXT STEPS
+1. Ask me what to work on next (not decided yet). Earlier options offered: per-letter speed stats, fixing/improving something I noticed, another new feature, or reviewing/testing the current app.
+2. Ideas not built yet (from the handover section 16): per-letter speed; plural/inflection handling in the offline dictionary; native-speaker review of the 698 built-in translations; safe merging of statistics across two open tabs; testing below 720 px window height and on touch devices.
+
+## OPEN QUESTIONS
+- Does the hands overlay look and behave right in a real Edge window? (Not yet confirmed by me.)
+- Do I want the hands to look more natural (not requested so far)?
+
+## KEY FACTS
+Hands overlay implementation (all in `hebrew-typing-trainer.html`):
+- New settings in `DEFAULTS`: `showHands: true`, `animateHands: true`. Both are checkboxes in Settings → Display (`data-setting="showHands"` / `"animateHands"`).
+- Body class `hide-hands` hides the overlay (`applySettings` toggles it).
+- New "Hands" chip button `#handsBtn` next to "Weak letters" in the control row (hidden with the keyboard via `.hide-kb #handsBtn`).
+- Markup: `#kbStage` (position: relative) wraps `#kb` plus an `<svg id="handsSvg" class="hands">`.
+- JS module `const Hands = (() => {...})()`, defined just before the "global keys" section. API: `Hands.layout()` (called at the end of `renderKeyboard`), `Hands.setTarget(spec)` (called from `updateKeyHint`), `Hands.refresh()` (called from `applySettings`).
+- `nextKeySpec()` was split out of `updateKeyHint()`; the hands use the raw next-key spec even when `highlightNextKey` is off.
+- Finger map: `FINGER_KEYS` (L5…R5, thumbs L1/R1); home-row rest keys `REST_KEY` (A S D F / J K L ;). Animation period 1700 ms; fingers are SVG capsules, palms are rounded rects, with a bottom fade mask. Geometry is recomputed by a ResizeObserver on `#kbStage`.
+- Other known facts from the handover:
+  - localStorage keys: `hebrew-typing-trainer.settings.v1`, `.mode.v1`, `.sessions.v1`, `.translations.v1`.
+  - Built-in dictionary `DICT_SOURCE` has 698 words.
+  - Watch for CSS class-name collisions.
+  - `[hidden] { display: none !important; }` is required.
+  - Testing approach that worked: headless browser loading the real file:// page with synthetic key events, screenshots, no localStorage overwrite on unload.
+  - Playwright gotcha: keyboard events must go to the typed field (`#typed`) after pasting text into `#orig`.
+
+## FILES IN THE PROJECT FOLDER
+- `hebrew-typing-trainer.html`: the app, latest version including the hands overlay (this is the file to continue from).
+- `hebrew-typing-trainer-HANDOVER_md.docx`: full requirements and decisions up to before the hands overlay (the hands overlay is not in it; see above).
+- `handoff.md`: this file.
