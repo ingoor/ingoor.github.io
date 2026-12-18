@@ -1,8 +1,10 @@
-# hebrew-typing-trainer
-A single-file web app for learning to touch-type on the Hebrew keyboard.
+# ingoor.github.io
 
-No build step and no libraries: open `hebrew-typing-trainer.html` in Edge or Chrome, or use the hosted version.
+Landing page listing all the apps: https://ingoor.github.io/
 
-**Live app:** https://ingoor.github.io/hebrew-typing-trainer.html
+To add an app, add one line to the `APPS` list near the bottom of `index.html`.
 
-`handoff.md` holds development notes for continuing work on the app.
+Apps hosted in this repo:
+
+- **Hebrew Typing Trainer** (`hebrew-typing-trainer.html`): https://ingoor.github.io/hebrew-typing-trainer.html. `handoff.md` holds its development notes.
+- **Hebrew Reader** (`hebrew-reader.html`): https://ingoor.github.io/hebrew-reader.html

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apps</title>
+<meta name="description" content="Small single-page web apps: Hebrew learning, GPS and GPX tools, e-reader notes.">
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--ink:#1c1e20;--mut:#62686d;--line:#dedcd5;--acc:#0e5c53}
+@media(prefers-color-scheme:dark){:root{--bg:#131618;--card:#1b1f22;--ink:#e6e7e3;--mut:#9aa1a5;--line:#2d3336;--acc:#5bc9b6}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:48px 20px 64px}
+h1{font-size:28px;margin:0 0 4px}
+.lead{color:var(--mut);margin:0 0 36px}
+h2{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:32px 0 10px}
+ul{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--card);overflow:hidden}
+li+li{border-top:1px solid var(--line)}
+a.app{display:flex;gap:16px;align-items:baseline;padding:14px 18px;color:inherit;text-decoration:none}
+a.app:hover,a.app:focus-visible{background:color-mix(in srgb,var(--acc) 8%,transparent);outline:none}
+.name{font-weight:600;color:var(--acc);min-width:190px}
+.desc{color:var(--mut)}
+footer{margin-top:40px;color:var(--mut);font-size:14px}
+footer a{color:var(--acc)}
+@media(max-width:560px){a.app{flex-direction:column;gap:2px}.name{min-width:0}}
+</style>
+</head>
+<body>
+<main>
+<h1>Apps</h1>
+<p class="lead">Small web apps that run in the browser. Nothing to install.</p>
+<div id="list"></div>
+<noscript><p>This list needs JavaScript. The apps are listed in the <a href="https://github.com/ingoor/ingoor.github.io/blob/main/index.html">page source</a>.</p></noscript>
+<footer>Source code on <a href="https://github.com/ingoor">GitHub</a>.</footer>
+</main>
+<script>
+// One line per app. To add an app, add a line here: [group, name, description, url]
+const APPS = [
+  ["Hebrew", "Hebrew Typing Trainer", "Learn to touch-type on the Hebrew keyboard.", "hebrew-typing-trainer.html"],
+  ["Hebrew", "Hebrew Reader", "Read Hebrew EPUB, PDF, web pages or text with translations, speech and a vocabulary list.", "hebrew-reader.html"],
+  ["Hebrew", "Hebrew Writing Trainer", "Practise Hebrew handwriting with a pen; works offline once installed.", "hebrew-writing-trainer/"],
+  ["GPS and trails", "GPX Trail Analyzer", "Distance, elevation, slopes, time and water estimates for a GPX trail, on a map.", "gpx-trail-analyzer/"],
+  ["GPS and trails", "GPX Combiner", "Combine several GPX files into one, preview them on a map and download the result.", "GPX-File-Combiner/"],
+  ["GPS and trails", "FIT GPS Cleaner", "Remove GPS jumps from Garmin FIT files, entirely in the browser.", "fit-gps-cleaner/"],
+  ["Reading", "Boox Notes Viewer", "View the book notes exported from a Boox e-reader.", "boox-notes-viewer/"],
+];
+
+const list = document.getElementById("list");
+const groups = [...new Set(APPS.map(a => a[0]))];
+for (const g of groups) {
+  const h = document.createElement("h2");
+  h.textContent = g;
+  const ul = document.createElement("ul");
+  for (const [, name, desc, url] of APPS.filter(a => a[0] === g)) {
+    const li = document.createElement("li");
+    const a = document.createElement("a");
+    a.className = "app"; a.href = url; a.target = "_blank";
+    const n = document.createElement("span"); n.className = "name"; n.textContent = name;
+    const d = document.createElement("span"); d.className = "desc"; d.textContent = desc;
+    a.append(n, d); li.append(a); ul.append(li);
+  }
+  list.append(h, ul);
+}
+</script>
+</body>
+</html>
