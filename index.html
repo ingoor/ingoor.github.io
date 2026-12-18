@@ -54,7 +54,7 @@ for (const g of groups) {
   for (const [, name, desc, url] of APPS.filter(a => a[0] === g)) {
     const li = document.createElement("li");
     const a = document.createElement("a");
-    a.className = "app"; a.href = url;
+    a.className = "app"; a.href = url; a.target = "_blank";
     const n = document.createElement("span"); n.className = "name"; n.textContent = name;
     const d = document.createElement("span"); d.className = "desc"; d.textContent = desc;
     a.append(n, d); li.append(a); ul.append(li);
