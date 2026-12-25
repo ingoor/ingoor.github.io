@@ -229,14 +229,14 @@ header{flex:none;background:var(--paper);border-bottom:1px solid var(--line);pos
   <div id="pasteIn" contenteditable="true" role="textbox" aria-label="Pasted text" data-ph="Paste Hebrew text here, then press Open"></div>
   <div class="row"><button id="pasteGo" class="p">Open</button><button id="pasteX">Cancel</button><span class="muted">Formatting from web pages and documents is kept.</span></div>
  </div>
- <form id="genBar" class="sub" autocomplete="off" aria-label="Write a new text with Claude">
+ <form id="genBar" class="sub" autocomplete="off" aria-label="Write a new text with Gemini">
   <div class="f"><span class="l">Words</span><div class="seg" id="genLen"><button type="button" data-v="50">50</button><button type="button" data-v="100">100</button><button type="button" data-v="200">200</button><button type="button" data-v="400">400</button><button type="button" data-v="800">800</button></div><input id="genN" type="number" min="20" max="1500" step="1" aria-label="Number of words"></div>
   <div class="f"><span class="l">Difficulty</span><div class="seg" id="genLev"><button type="button" data-v="child">Child</button><button type="button" data-v="beginner">Beginner</button><button type="button" data-v="intermediate">Intermediate</button><button type="button" data-v="advanced">Advanced</button></div></div>
   <div class="f"><label class="c"><input type="checkbox" id="genVoc"><span id="genVocL"></span></label><label class="c"><input type="checkbox" id="genNik">Vowel marks</label></div>
   <div class="f"><label class="l" for="genTop">Topic</label><input id="genTop" type="text" maxlength="200" placeholder="Leave empty for a surprise"></div>
   <div class="f"><label class="l" for="genMod">Model</label><select id="genMod" style="background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:7px 9px"></select></div>
-  <div class="f" id="genKeyRow"><label class="l" for="genKey">API key</label><input id="genKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…"></div>
-  <p class="muted" id="genKeyNote">The key is kept in this browser only and is sent only to Anthropic. <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener" style="color:inherit">Create a key</a></p>
+  <div class="f" id="genKeyRow"><label class="l" for="genKey">API key</label><input id="genKey" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your Gemini API key"></div>
+  <p class="muted" id="genKeyNote">A free key from Google, without a payment card. It is kept in this browser and sent only to Google. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:inherit">Create a free key</a>. Google may use free requests to improve its products.</p>
   <p id="genErr" role="alert"></p><p id="genStat" role="status"></p>
   <div class="row"><button id="genGo" class="p">Write text</button><button type="button" id="genX">Cancel</button><button type="button" id="genForget" class="q">Remove saved key</button></div>
  </form>
@@ -286,7 +286,7 @@ header{flex:none;background:var(--paper);border-bottom:1px solid var(--line);pos
  <label class="btn" style="border-color:transparent;width:100%">Open EPUB or PDF file…<input type="file" id="fileIn" accept=".epub,.pdf,application/epub+zip,application/pdf" hidden></label>
  <button id="mUrl">Open a web address…</button>
  <button id="mPaste">Paste Hebrew text…</button>
- <button id="mGen">Write a new text with Claude…</button>
+ <button id="mGen">Write a new text…</button>
 </div>
 
 <div id="setPop" class="pop">
@@ -884,10 +884,11 @@ $('#pasteGo').onclick=async()=>{
  finally{prog.hide()}
 };
 
-/* ═══ New texts written by Claude ═══════════════════════════
-   The page calls the Claude API directly with the reader's own key, which is kept in this browser only.
-   Never put a key in this file: the page and its repository are public. */
-const GEN_MODELS=[['claude-opus-5-6','Opus 5.6: best Hebrew'],['claude-sonnet-5-6','Sonnet 5.6: half the price'],['claude-haiku-5-5','Haiku 5.5: fastest and cheapest']];
+/* ═══ New texts written by Google Gemini ═════════════════════
+   The page calls the Gemini API directly with the reader's own free key, which is kept in this browser only.
+   Never put a key in this file: the page and its repository are public.
+   Each model has its own free allowance, so when one is used up or unavailable the next one is tried. */
+const GEN_MODELS=[['gemini-helium','Gemini Helium: newest'],['gemini-3.8-flash','Gemini 3.8 Flash'],['gemini-3.5-flash-lite','Gemini 3.5 Flash-Lite: fastest']];
 const GEN_LEVELS={
  child:'a child aged 6 to 8 who is learning to read: short, simple sentences, everyday words, concrete events, some repetition',
  beginner:'an adult learner at CEFR level A1 to A2: short main clauses, very common words, mostly present tense with a little simple past, no idioms',
@@ -897,7 +898,7 @@ const GEN_LEVELS={
 /* One of each is drawn at random, so that the same settings still give a different text */
 const GEN_FORMS=['a short story','a diary entry','a letter to a friend','a dialogue between two people','a news-style report','a travel description','a humorous anecdote','a portrait of a person','a folk tale','an explanation of how something works'];
 const GEN_THEMES=['a market','the sea','a neighbour','a train journey','food and cooking','an animal','a mistake that turned out well','the weather','a small shop','music','a family visit','a lost object','work','a museum','sport','a garden','an invention','a holiday','the night','learning something new','a village','a city street','the desert','friendship'];
-const GEN_SCHEMA={type:'object',additionalProperties:false,required:['title','paragraphs'],
+const GEN_SCHEMA={type:'object',required:['title','paragraphs'],
  properties:{title:{type:'string'},paragraphs:{type:'array',items:{type:'string'}}}};
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const hebWords=t=>(t.match(RE)||[]).length;
@@ -908,7 +909,7 @@ let genCtl=null;
 for(const [v,l] of GEN_MODELS)$('#genMod').add(new Option(l,v));
 
 function showGen(){
- const n=vocab.filter(v=>!v.archived).length,key=!!ls.get('hkey');
+ const n=vocab.filter(v=>!v.archived).length,key=!!ls.get('hgkey');
  $('#genVocL').textContent='Use words from my vocabulary ('+n+')';$('#genVoc').disabled=!n;$('#genVoc').checked=gen_.voc&&!!n;
  $('#genNik').checked=gen_.nik;$('#genMod').value=gen_.model;$('#genN').value=gen_.n;
  $('#genLen').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.v===gen_.n)));
@@ -923,7 +924,7 @@ $('#genLev').querySelectorAll('button').forEach(b=>b.onclick=()=>setGen({level:b
 $('#genVoc').onchange=e=>setGen({voc:e.target.checked});
 $('#genNik').onchange=e=>setGen({nik:e.target.checked});
 $('#genMod').onchange=e=>setGen({model:e.target.value});
-$('#genForget').onclick=()=>{if(!confirm('Remove the API key from this browser?'))return;try{localStorage.removeItem('hkey')}catch(e){}showGen()};
+$('#genForget').onclick=()=>{if(!confirm('Remove the API key from this browser?'))return;try{localStorage.removeItem('hgkey')}catch(e){}showGen()};
 $('#genX').onclick=()=>{if(genCtl)genCtl.abort();else $('#genBar').classList.remove('o')};
 
 function genPrompt(){
@@ -943,70 +944,76 @@ const GEN_SYSTEM='You write reading texts for people learning Hebrew. Write natu
  'Readers copy what they see, so check spelling, gender and number agreement, and any vowel marks. Everything in the title and paragraphs is Hebrew: no translation, transliteration, notes or formatting marks. '+
  'Put each paragraph, or each line of a dialogue, in its own entry.';
 
-function genError(status,type,msg){
- if(status===401)return /CORS/i.test(msg)?'Your Anthropic organization does not allow requests from a browser. Change this in the Claude Console settings.':'The API key was not accepted. Remove it and enter a valid key.';
- if(status===402||/credit balance|billing/i.test(msg))return 'Your API account has no credit left. Add credit in the Claude Console.';
- if(/spend|usage limit/i.test(msg))return 'Your API account has reached its spend limit. Raise it in the Claude Console.';
- if(status===403)return 'This API key may not use this model.';
- if(status===404)return 'This model is not available for your API key. Choose another model.';
- if(status===429)return 'Too many requests, or the limit of your API account is reached. Wait a minute and try again.';
- if(status>=500||/overloaded|api_error|timeout/.test(type))return 'Claude is busy at the moment. Try again shortly.';
- return 'Claude could not do this'+(msg?': '+msg:'.');
+/* A problem that another model may not have: its allowance is used up, or it is busy or withdrawn */
+const genSkip=status=>status===429||status===404||status>=500;
+function genError(status,msg){
+ if(/API.?key/i.test(msg)||status===401)return 'The API key was not accepted. Check it and paste it again.';
+ if(status===403)return 'This API key may not use Gemini. Create a new key in Google AI Studio.';
+ if(status===429)return 'The free allowance is used up for now. Try again in a minute, or tomorrow if the daily limit is reached.';
+ if(status===404)return 'The Gemini models this app knows are no longer available.';
+ if(status>=500)return 'Gemini is busy at the moment. Try again shortly.';
+ return 'Gemini could not do this'+(msg?': '+msg:'.');
 }
-async function callClaude(key,onText){
- const h={'content-type':'application/json','x-api-key':key,'anthropic-version':'2026-10-21','anthropic-dangerous-direct-browser-access':'true'};
- const body={model:gen_.model,max_tokens:8000+gen_.n*25,stream:true,system:GEN_SYSTEM,
-  output_config:{effort:'medium',format:{type:'json_schema',schema:GEN_SCHEMA}},messages:[{role:'user',content:genPrompt()}]};
- /* If a safety check declines the request by mistake, another model answers instead. Haiku has no such option */
- if(!/haiku/.test(gen_.model)){h['anthropic-beta']='server-side-fallback-2026-07-01';body.fallbacks='default'}
- let idle;const alive=()=>{clearTimeout(idle);idle=setTimeout(()=>genCtl&&genCtl.abort('idle'),90000)};
- alive();
+async function callGemini(key,onText,onNext){
+ const body=JSON.stringify({systemInstruction:{parts:[{text:GEN_SYSTEM}]},contents:[{role:'user',parts:[{text:genPrompt()}]}],
+  generationConfig:{responseMimeType:'application/json',responseJsonSchema:GEN_SCHEMA,maxOutputTokens:Math.min(60000,8000+gen_.n*25)}});
+ let idle;const alive=()=>{clearTimeout(idle);idle=setTimeout(()=>genCtl&&genCtl.abort('idle'),120000)};
  try{
-  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:h,body:JSON.stringify(body),signal:genCtl.signal});
-  if(!r.ok){const j=await r.json().catch(()=>({})),e=j.error||{};throw new Error(genError(r.status,e.type||'',e.message||''))}
-  const rd_=r.body.getReader(),dec=new TextDecoder();let buf='',text='',stop='',done=false;
+  let r,model;
+  for(model of [gen_.model,...GEN_MODELS.map(m=>m[0]).filter(m=>m!==gen_.model)]){
+   if(r)onNext();
+   alive();
+   r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':streamGenerateContent?alt=sse',
+    {method:'POST',headers:{'content-type':'application/json','x-goog-api-key':key},body,signal:genCtl.signal});
+   if(r.ok||!genSkip(r.status))break;
+   console.warn(model,'answer',r.status);
+  }
+  if(!r.ok){let j=await r.json().catch(()=>({}));if(Array.isArray(j))j=j[0]||{};throw new Error(genError(r.status,(j.error&&j.error.message)||''))}
+  const rd_=r.body.getReader(),dec=new TextDecoder();let buf='',text='',stop='';
+  const line=l=>{
+   if(!l.startsWith('data:'))return;
+   const ev=JSON.parse(l.slice(5)),c=ev.candidates&&ev.candidates[0];
+   if(ev.error)throw new Error(genError(ev.error.code,ev.error.message||''));
+   if(ev.promptFeedback&&ev.promptFeedback.blockReason)stop='SAFETY';
+   if(!c)return;
+   for(const p of (c.content&&c.content.parts)||[])if(p.text&&!p.thought){text+=p.text;onText(text)}
+   if(c.finishReason)stop=c.finishReason;
+  };
   for(;;){
    const c=await rd_.read();if(c.done)break;alive();
    buf+=dec.decode(c.value,{stream:true});
-   const lines=buf.split('\n');buf=lines.pop();
-   for(const l of lines){
-    if(!l.startsWith('data:'))continue;
-    const ev=JSON.parse(l.slice(5));
-    if(ev.type==='error')throw new Error(genError(0,ev.error.type||'',ev.error.message||''));
-    if(ev.type==='content_block_start'&&ev.content_block.type==='text')text=ev.content_block.text||'';
-    else if(ev.type==='content_block_delta'&&ev.delta.type==='text_delta'){text+=ev.delta.text;onText(text)}
-    else if(ev.type==='message_delta')stop=ev.delta.stop_reason||stop;
-    else if(ev.type==='message_stop')done=true;
-   }
+   const lines=buf.split('\n');buf=lines.pop();lines.forEach(line);
   }
-  if(stop==='refusal')throw new Error('Claude declined to write about this. Try another topic.');
-  if(stop==='max_tokens')throw new Error('The text became too long and was cut off. Try fewer words.');
-  let out=null;if(done&&stop==='end_turn')try{out=JSON.parse(text)}catch(e){}
+  if(buf.trim())line(buf);
+  if(/SAFETY|BLOCKLIST|PROHIBITED|SPII|RECITATION/.test(stop))throw new Error('Gemini declined to write this. Try again or choose another topic.');
+  if(stop==='MAX_TOKENS')throw new Error('The text became too long and was cut off. Try fewer words.');
+  let out=null;if(stop==='STOP')try{out=JSON.parse(text)}catch(e){}
   const ps=out&&Array.isArray(out.paragraphs)?out.paragraphs.filter(p=>typeof p==='string'&&p.trim()):[];
   if(!ps.length)throw new Error('The text arrived incomplete. Try again.');
-  return{title:String(out.title||'').trim(),paragraphs:ps};
+  return{title:String(out.title||'').trim(),paragraphs:ps,model};
  }finally{clearTimeout(idle)}
 }
 $('#genBar').onsubmit=async e=>{
  e.preventDefault();if(genCtl)return;
- const err=$('#genErr'),stat=$('#genStat'),go=$('#genGo'),typed=$('#genKey').value.trim(),key=ls.get('hkey')||typed;
+ const err=$('#genErr'),stat=$('#genStat'),go=$('#genGo'),typed=$('#genKey').value.trim(),key=ls.get('hgkey')||typed;
  err.textContent='';
  if(!key){err.textContent='Enter your API key first.';$('#genKey').focus();return}
  if(!/^[\x21-\x7e]+$/.test(key)){err.textContent='This does not look like an API key.';return}
- genCtl=new AbortController();go.disabled=true;stat.textContent='Claude is thinking…';
+ genCtl=new AbortController();go.disabled=true;stat.textContent='Gemini is thinking…';
  let shown=0;
  try{
-  const t=await callClaude(key,x=>{const now=Date.now();if(now-shown<1500)return;shown=now; /* e-ink: update rarely */
-   stat.textContent='Writing… '+hebWords(x)+' of about '+gen_.n+' words'});
-  if(typed&&!ls.get('hkey'))ls.set('hkey',typed);
+  const t=await callGemini(key,x=>{const now=Date.now();if(now-shown<1500)return;shown=now; /* e-ink: update rarely */
+   stat.textContent='Writing… '+hebWords(x)+' of about '+gen_.n+' words'},()=>{stat.textContent='Trying another Gemini model…'});
+  if(typed&&!ls.get('hgkey'))ls.set('hgkey',typed);
   $('#genKey').value='';
   if(t.title)ls.set('hgt',JSON.stringify([plain(t.title),...genLoad('hgt',[])].slice(0,20)));
-  await openPasted((t.title?'<h2>'+escHtml(t.title)+'</h2>':'')+t.paragraphs.map(p=>'<p>'+escHtml(p)+'</p>').join(''),'claude-'+Date.now(),false,t.title||'Text by Claude');
+  await openPasted((t.title?'<h2>'+escHtml(t.title)+'</h2>':'')+t.paragraphs.map(p=>'<p>'+escHtml(p)+'</p>').join(''),'gemini-'+Date.now(),false,t.title||'Text by Gemini');
   $('#genBar').classList.remove('o');
+  if(t.model!==gen_.model)toast('Written by '+GEN_MODELS.find(m=>m[0]===t.model)[1].split(':')[0]+', because your chosen model was not available.',5000);
  }catch(x){
-  console.warn('Claude',x);
-  if(genCtl.signal.aborted)err.textContent=genCtl.signal.reason==='idle'?'Claude did not answer in time. Try again.':'';
-  else err.textContent=x instanceof TypeError?'No connection to Claude. Check your internet connection.':msgOf(x,'The text could not be written');
+  console.warn('Gemini',x);
+  if(genCtl.signal.aborted)err.textContent=genCtl.signal.reason==='idle'?'Gemini did not answer in time. Try again.':'';
+  else err.textContent=x instanceof TypeError?'No connection to Gemini. Check your internet connection.':msgOf(x,'The text could not be written');
  }finally{genCtl=null;go.disabled=false;stat.textContent='';showGen()}
 };
 
