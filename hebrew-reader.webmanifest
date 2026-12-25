@@ -1,0 +1,17 @@
+{
+  "id": "/hebrew-reader.html",
+  "name": "Hebrew Reader",
+  "short_name": "Hebrew Reader",
+  "description": "Read Hebrew with translation and speech.",
+  "lang": "en",
+  "start_url": "/hebrew-reader.html",
+  "scope": "/hebrew-reader.html",
+  "display": "standalone",
+  "background_color": "#e4e3dd",
+  "theme_color": "#fcfcfa",
+  "icons": [
+    { "src": "/hebrew-reader-icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/hebrew-reader-icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/hebrew-reader-icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
