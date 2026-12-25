@@ -46,6 +46,8 @@ header{flex:none;background:var(--paper);border-bottom:1px solid var(--line);pos
 #pos{min-width:76px;text-align:center;font-variant-numeric:tabular-nums}
 #prog{height:3px;background:var(--line)}
 #prog>i{display:block;height:100%;width:0;background:var(--acc);transition:width .15s}
+.ico{padding:7px 9px}
+.ico svg{display:block;width:20px;height:20px}
 .vico{display:none;font:500 17px/1 'Frank Ruhl Libre',serif}
 .badge{background:var(--acc);color:var(--paper);border-radius:999px;padding:1px 7px;font:600 12px Assistant,sans-serif;font-variant-numeric:tabular-nums}
 .row{display:flex;gap:8px;align-items:center}
@@ -89,6 +91,7 @@ header{flex:none;background:var(--paper);border-bottom:1px solid var(--line);pos
 .w:hover{background:var(--hl)}
 .w.sel{background:var(--hl);box-shadow:0 0 0 2px var(--acc)}
 .w.v{border-bottom:2px dotted var(--acc)}
+#reader ::selection{background:var(--hl);color:var(--ink)}
 
 /* Empty state, errors, loading */
 .state{direction:ltr;text-align:center;font:16px/1.65 Assistant,sans-serif;color:var(--mut);padding:9vh 10px}
@@ -190,6 +193,7 @@ header{flex:none;background:var(--paper);border-bottom:1px solid var(--line);pos
  #vp{width:auto;height:48%;border-left:0;border-top:1px solid var(--line)}
  #toast{bottom:16px}
 }
+@media(max-width:480px){.ico{display:none}}
 </style></head><body>
 
 <header>
@@ -203,6 +207,8 @@ header{flex:none;background:var(--paper);border-bottom:1px solid var(--line);pos
    <button id="next" class="q" aria-label="Next section" title="Next section (n)">›</button>
   </span>
   <button id="vb" title="Vocabulary (v)"><span class="vlab">Vocabulary</span><span class="vico" aria-hidden="true">אב</span> <span id="vn" class="badge">0</span></button>
+  <button id="oriBtn" class="q ico"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="9" width="16" height="9" rx="1.5"/><path d="M4 6a6 6 0 0 1 9-3.2M13.4 .8v2.4H11"/></svg></button>
+  <button id="thBtn" class="q ico"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 2.5a7.5 7.5 0 0 1 0 15z" fill="currentColor"/></svg></button>
   <button id="setBtn" class="q" aria-label="Settings" aria-haspopup="true" title="Settings">☰</button>
  </div>
  <div id="urlBar" class="sub"><div class="row"><input id="urlIn" type="url" placeholder="https://…" aria-label="Web address" style="flex:1"><button id="urlGo" class="p">Open</button><button id="urlX">Cancel</button></div></div>
@@ -261,6 +267,8 @@ header{flex:none;background:var(--paper);border-bottom:1px solid var(--line);pos
 <div id="setPop" class="pop">
  <div class="grp"><span>Theme</span><div class="seg" id="thSeg">
   <button data-v="system">System</button><button data-v="light">Light</button><button data-v="dark">Dark</button></div></div>
+ <div class="grp"><span>Screen</span><div class="seg" id="oriSeg">
+  <button data-v="auto">Auto</button><button data-v="portrait">Portrait</button><button data-v="landscape">Landscape</button></div></div>
  <div class="grp"><span>Text size <b id="fsVal" style="font-weight:600;color:var(--ink)"></b></span><div class="seg">
   <button id="fm" aria-label="Smaller text">A−</button><button id="fp" aria-label="Larger text">A+</button></div></div>
  <div class="grp"><span>Speech speed <b id="rateVal" style="font-weight:600;color:var(--ink)"></b></span>
@@ -293,7 +301,8 @@ const save=()=>{try{localStorage.setItem('hv',JSON.stringify(vocab))}catch(e){to
 const rs=$('#rs'),rd=$('#reader'),tip=$('#tip'),cm=$('#cm'),tp=$('#tp'),sp=$('#sp'),tc=$('#tc'),vp=$('#vp'),hdr=document.querySelector('header');
 let zip=null,pdf=null,urlDoc=null,pcache={},spine=[],imgs={},toc=[],bookName='',kind='',
  lo=0,hi=-1,busy=false,loading=false,gen=0,st,hov=null,ht,cw=null,lastWord='',
- sort='desc',showA=false,query='',touch=false;
+ sort='desc',showA=false,query='',
+ touch=false,ptr='mouse'; /* touch: last press was a finger or pen, so there is no right-click */
 let fs=+ls.get('hfs')||24, rate=+ls.get('hrate')||0.8;
 const rv={},tc_={};
 
@@ -301,9 +310,50 @@ function toast(m,ms=3000){const t=$('#toast');t.textContent=m;t.style.display='b
 
 /* ═══ Theme, text size, speech speed ════════════════════════ */
 function applyTheme(v){const r=document.documentElement;v==='system'?r.removeAttribute('data-theme'):r.dataset.theme=v;ls.set('ht',v);
- $('#thSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)))}
+ $('#thSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));
+ const l=isDark()?'Switch to light mode':'Switch to dark mode';$('#thBtn').title=l;$('#thBtn').setAttribute('aria-label',l)}
+const darkMq=matchMedia('(prefers-color-scheme:dark)');
+const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':darkMq.matches};
+$('#thBtn').onclick=()=>applyTheme(isDark()?'light':'dark');
+darkMq.addEventListener('change',()=>applyTheme(ls.get('ht')||'system'));
 $('#thSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>applyTheme(b.dataset.v));
 applyTheme(ls.get('ht')||'system');
+
+/* Screen direction. The installed app may lock it directly; a browser tab may only do so in full screen */
+let ori='auto',oriFs=false;
+const isLand=()=>matchMedia('(orientation:landscape)').matches;
+function showOri(v){ori=v;ls.set('hori',v);
+ $('#oriSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));oriLabel()}
+function oriLabel(){const l=isLand()?'Switch to portrait':'Switch to landscape';$('#oriBtn').title=l;$('#oriBtn').setAttribute('aria-label',l)}
+async function setOri(v){
+ const so=screen.orientation;
+ if(v==='auto'){
+  try{so.unlock()}catch(e){}
+  showOri(v);
+  if(oriFs&&document.fullscreenElement)await document.exitFullscreen().catch(()=>{});
+  oriFs=false;return;
+ }
+ try{
+  try{await so.lock(v)}
+  catch(e){
+   if(document.fullscreenElement)throw e;
+   await document.documentElement.requestFullscreen({navigationUI:'hide'});oriFs=true;
+   await so.lock(v);
+  }
+  showOri(v);
+ }catch(e){
+  console.warn('Screen direction',e);
+  if(oriFs&&document.fullscreenElement)await document.exitFullscreen().catch(()=>{});
+  oriFs=false;showOri('auto');
+  toast('This device does not let the page turn the screen. Rotate the device instead.',5000);
+ }
+}
+$('#oriSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>setOri(b.dataset.v));
+$('#oriBtn').onclick=()=>setOri(isLand()?'portrait':'landscape');
+matchMedia('(orientation:landscape)').addEventListener('change',oriLabel);
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&oriFs){oriFs=false;showOri('auto')}});
+{const v=ls.get('hori')||'auto';showOri('auto');
+ if(v!=='auto'&&screen.orientation&&screen.orientation.lock)screen.orientation.lock(v).then(()=>showOri(v)).catch(()=>{})}
 
 function applyFs(){rd.style.fontSize=fs+'px';$('#fsVal').textContent=fs+' px';ls.set('hfs',fs)}
 $('#fm').onclick=()=>{fs=Math.max(14,fs-2);applyFs()};
@@ -349,8 +399,8 @@ function welcome(){
  rd.innerHTML='<div class="state"><b>שלום</b>Read Hebrew with translation and speech.'+
  '<div class="row"><button class="p" id="w1">Open a file</button><button id="w2">Open a web address</button><button id="w3">Paste text</button></div>'+
  '<ul><li><em>Hover or tap</em> a word for its translation</li><li><em>Click or tap</em> a word to hear it</li>'+
- '<li><em>Select a sentence</em> to hear it and see its translation</li>'+
- '<li><em>Right-click</em> a word on a computer to save it</li></ul>'+
+ '<li><em>Select a sentence</em> to hear it and see its translation. With a pen, draw across the text</li>'+
+ '<li><em>Tap</em> a word with a finger or pen, or <em>right-click</em> it on a computer, to save it</li></ul>'+
  '<p class="muted">You can also drop an EPUB or PDF anywhere on this page.</p></div>';
  $('#w1').onclick=()=>$('#fileIn').click();
  $('#w2').onclick=()=>showSub('#urlBar');
@@ -813,21 +863,25 @@ function place(w,t,el=tip){
  el.style.top=(r.top-el.offsetHeight-6<8?r.bottom+6:r.top-el.offsetHeight-6)+'px';
 }
 rd.addEventListener('mouseover',e=>{
- const w=e.target.closest('.w');if(touch||!w||w===hov)return;hov=w;clearTimeout(ht);
+ const w=e.target.closest('.w');if(ptr==='touch'||!w||w===hov)return;hov=w;clearTimeout(ht);
  ht=setTimeout(async()=>{place(w,'…');const t=await translate(w.textContent);
   if(hov===w)place(w,t||'No translation. Check your internet connection.')},200);
 });
 rd.addEventListener('mouseout',e=>{const w=e.target.closest('.w');
  if(w&&!w.contains(e.relatedTarget)){hov=null;clearTimeout(ht);tip.style.display='none'}});
-rd.addEventListener('pointerdown',e=>{touch=e.pointerType==='touch'},true);
+rd.addEventListener('pointerover',e=>{ptr=e.pointerType},true);
+rd.addEventListener('pointerdown',e=>{ptr=e.pointerType;touch=ptr!=='mouse'},true);
 rd.addEventListener('click',e=>{
  if(e.target.closest('a'))e.preventDefault();
  const op=e.target.closest('button[data-open]');if(op&&urlDoc&&urlDoc.front){openHeadline(op.dataset.open);return}
- const w=e.target.closest('.w');if(!w)return;
+ const w=e.target.closest('.w');if(w)pickWord(w);
+});
+function pickWord(w){
  rd.querySelectorAll('.sel').forEach(x=>x.classList.remove('sel'));w.classList.add('sel');
  speak(w.textContent);if(touch)tapShow(w);
-});
+}
 async function tapShow(w){
+ clearTimeout(ht);hov=null;tip.style.display='none'; /* a pen also hovers */
  const word=w.textContent,k=plain(word),b=$('#tpa'),has=vocab.some(v=>v.k===k);
  b.textContent=has?'In vocabulary':'Add to vocabulary';b.disabled=has;
  tp.dataset.w=word;$('#tpt').textContent='…';place(w,null,tp);
@@ -895,9 +949,48 @@ async function evalSel(){
 }
 const schedSel=()=>{clearTimeout(selT);selT=setTimeout(evalSel,600)};
 document.addEventListener('selectionchange',()=>{if(!pressed)schedSel()});
-document.addEventListener('pointerdown',e=>{pressed=e.pointerType==='mouse'},true);
+document.addEventListener('pointerdown',e=>{pressed=e.pointerType!=='touch'},true);
 document.addEventListener('pointerup',()=>{if(pressed){pressed=false;schedSel()}},true);
-document.addEventListener('pointercancel',()=>{pressed=false},true);
+document.addEventListener('pointercancel',()=>{if(pressed){pressed=false;schedSel()}},true);
+/* Pen on a touch screen: drawing across the text selects whole words. The browser would scroll instead,
+   so the move is taken over here. Fingers, and a pen started in the margin, still scroll. */
+let pen=null;
+function caretAt(x,y){
+ let n,o;
+ if(document.caretPositionFromPoint){const c=document.caretPositionFromPoint(x,y);if(c){n=c.offsetNode;o=c.offset}}
+ else if(document.caretRangeFromPoint){const c=document.caretRangeFromPoint(x,y);if(c){n=c.startContainer;o=c.startOffset}}
+ return n&&n.nodeType===3&&rd.contains(n)?{n,o}:null;
+}
+function penRange(a,b){
+ const r=document.createRange();r.setStart(a.n,a.o);r.collapse(true);
+ if(r.comparePoint(b.n,b.o)<0)r.setStart(b.n,b.o);else r.setEnd(b.n,b.o);
+ const s=r.startContainer.parentElement.closest('.w'),e=r.endContainer.parentElement.closest('.w');
+ if(s)r.setStart(s.firstChild,0);
+ if(e)r.setEnd(e.firstChild,e.firstChild.length);
+ return r;
+}
+rd.addEventListener('touchstart',e=>{
+ pen=null;
+ if(ptr!=='pen'||e.touches.length!==1||e.target===rd||e.target.closest('button'))return;
+ const t=e.touches[0],c=caretAt(t.clientX,t.clientY);
+ if(c)pen={from:c,range:null};
+},{passive:true});
+rd.addEventListener('touchmove',e=>{
+ if(!pen||!e.cancelable)return;
+ e.preventDefault();
+ const t=e.touches[0],c=caretAt(t.clientX,t.clientY);if(!c)return;
+ tp.style.display='none';tip.style.display='none';
+ pen.range=penRange(pen.from,c);
+ const s=getSelection();s.removeAllRanges();s.addRange(pen.range);
+},{passive:false});
+rd.addEventListener('touchend',e=>{
+ const p=pen;pen=null;if(!p||!p.range)return;
+ e.preventDefault();
+ if(/\s/.test(p.range.toString().trim())){pressed=false;evalSel();return}
+ /* the pen slipped a little on one word: treat it as a tap */
+ const w=p.from.n.parentElement.closest('.w');getSelection().removeAllRanges();if(w)pickWord(w);
+},{passive:false});
+rd.addEventListener('touchcancel',()=>{pen=null});
 $('#spr').onclick=()=>speak(sp.dataset.t);
 $('#spx').onclick=()=>{sp.style.display='none';sp.dataset.t='';getSelection().removeAllRanges()};
 
@@ -918,7 +1011,7 @@ function renderV(){
  if(!L.length){
   const p=document.createElement('li');p.className='empty';
   p.textContent=vocab.length?(q?'No word matches “'+query.trim()+'”.':'Nothing to show. Turn on “Show archived” to see archived words.')
-   :'No words yet. Right-click a word on a computer, or tap it on a phone, to add it.';
+   :'No words yet. Right-click a word on a computer, or tap it with a finger or pen, to add it.';
   ul.append(p);return;
  }
  for(const v of L){
