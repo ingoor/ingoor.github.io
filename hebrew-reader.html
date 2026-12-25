@@ -146,6 +146,76 @@ header{flex:none;background:var(--paper);border-bottom:1px solid var(--line);pos
 #vl .del:hover{background:transparent;border-color:var(--warn);color:var(--warn)}
 #vl .empty{color:var(--mut);padding:16px 0;line-height:1.6}
 
+/* ── Vocabulary trainer ──────────────────────────────────── */
+#tr{position:fixed;inset:0;z-index:20;display:none;flex-direction:column;background:var(--bg)}
+#tr.o{display:flex}
+#tr .phead{background:var(--paper);flex:none}
+#tr .phead h2{flex:1;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#trP{height:5px;flex:none;background:var(--line)}
+#trP>i{display:block;height:100%;width:0;background:var(--acc)}
+#trB{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:18px 14px 40px}
+#trB>div{max-width:680px;margin:0 auto}
+#tr button{justify-content:center;white-space:normal}
+.tcard{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-bottom:14px}
+.tcard h3{margin:0 0 10px;font:700 17px Assistant,sans-serif}
+.tcard>p{margin:0 0 12px}
+.tcard .big{font-size:18px;padding:14px 20px;width:100%}
+.tq{text-align:center;padding:24px 18px}
+.tq .lab{color:var(--mut);margin-bottom:12px}
+.the{font:500 52px/1.35 'Frank Ruhl Libre',serif;direction:rtl;overflow-wrap:anywhere}
+.ten{font:600 28px/1.35 Assistant,sans-serif;overflow-wrap:anywhere}
+.tsen{font:400 24px/1.7 'Frank Ruhl Libre',serif;direction:rtl;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.tsen b{color:var(--acc);font-weight:700}
+.tnote{margin-top:10px;color:var(--mut)}
+.tgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.tgrid.g3{grid-template-columns:repeat(3,1fr)}
+.tgrid.g4{grid-template-columns:repeat(4,1fr)}
+.tgrid button{min-height:60px;font-size:18px;background:var(--paper)}
+.tgrid button.p{background:var(--acc)}
+.tgrid button small{display:block;font-weight:400;font-size:13px;color:var(--mut)}
+.tgrid.g4 button{flex-direction:column;gap:2px}
+.tgrid .heb,.tgrid .heb:disabled{font:500 28px/1.3 'Frank Ruhl Libre',serif;direction:rtl}
+.tgrid button.ok,.tgrid button.ok:disabled{border:3px solid var(--acc);color:var(--ink);font-weight:700}
+.tgrid button.no,.tgrid button.no:disabled{border:3px dashed var(--warn);color:var(--ink)}
+.tgrid button.on{background:var(--hl);border:2px solid var(--acc)}
+.tres{font:700 20px Assistant,sans-serif;margin-bottom:8px}
+.tres.no{color:var(--warn)}
+.tres.ok{color:var(--acc)}
+.tact{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.tact button{flex:1}
+#tr input[type=text],#tr select,#tr textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:10px;min-height:44px;font-size:17px}
+#tr textarea{min-height:110px;resize:vertical;font-family:inherit;color:inherit}
+#tr input.heb,#tr textarea.heb{direction:rtl;font:400 26px/1.4 'Frank Ruhl Libre',serif}
+#tr .field{display:block;margin-bottom:12px}
+#tr .field>span{display:block;color:var(--mut);margin-bottom:4px}
+#tr .chk{display:flex;align-items:center;gap:10px;min-height:40px}
+#tr .chk input{width:20px;height:20px;accent-color:var(--acc)}
+.tkeys{display:grid;gap:6px;margin-top:12px}
+.tkeys div{display:flex;gap:5px;justify-content:center;direction:ltr}
+.tkeys button{flex:1 1 0;max-width:62px;padding:0;min-height:52px;font:500 24px/1 'Frank Ruhl Libre',serif;background:var(--paper)}
+.tkeys button.w2{max-width:150px;flex-grow:2;font:600 15px Assistant,sans-serif}
+.tpad{position:relative;height:min(38vh,320px);min-height:190px;background:var(--paper);border:2px solid var(--line);border-radius:var(--r);overflow:hidden}
+.tpad canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.tpad span{position:absolute;inset:0;display:grid;place-items:center;font:500 110px/1 'Frank Ruhl Libre',serif;direction:rtl;color:var(--mut);opacity:.45}
+.ttiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.ttiles div{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:12px;text-align:center}
+.ttiles b{display:block;font:700 26px/1.2 Assistant,sans-serif}
+.ttiles span{color:var(--mut);font-size:14px}
+.tbars{display:grid;grid-template-columns:auto 1fr auto;gap:5px 10px;align-items:center;font-variant-numeric:tabular-nums}
+.tbars i{display:block;height:12px;background:var(--acc);border-radius:0 4px 4px 0}
+.trow{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 2px}
+#tr button.trow{justify-content:flex-start}
+.trow .heb{font:500 25px/1.3 'Frank Ruhl Libre',serif;direction:rtl}
+.trow .g{flex:1;min-width:0;overflow-wrap:anywhere}
+.trow small{color:var(--mut);text-align:right}
+@media(max-width:560px){
+ .ttiles,.tgrid.g3{grid-template-columns:repeat(2,1fr)}
+ .the{font-size:42px}
+ .tgrid.g4{gap:6px}.tgrid.g4 button{padding:8px 4px}
+ .tkeys button{min-height:46px}
+}
+@media(max-width:620px){#trBtn{display:none}}
+
 /* ── Floating bits ───────────────────────────────────────── */
 #tip{position:fixed;z-index:24;pointer-events:none;display:none;max-width:270px;background:var(--ink);color:var(--bg);
  padding:5px 11px;border-radius:var(--r);font:600 15px Assistant,sans-serif;box-shadow:0 6px 18px #00000030}
@@ -207,6 +277,7 @@ header{flex:none;background:var(--paper);border-bottom:1px solid var(--line);pos
    <button id="next" class="q" aria-label="Next section" title="Next section (n)">›</button>
   </span>
   <button id="vb" title="Vocabulary (v)"><span class="vlab">Vocabulary</span><span class="vico" aria-hidden="true">אב</span> <span id="vn" class="badge">0</span></button>
+  <button id="trBtn" title="Train vocabulary (t)">Train <span id="trN" class="badge">0</span></button>
   <button id="oriBtn" class="q ico"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="9" width="16" height="9" rx="1.5"/><path d="M4 6a6 6 0 0 1 9-3.2M13.4 .8v2.4H11"/></svg></button>
   <button id="thBtn" class="q ico"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 2.5a7.5 7.5 0 0 1 0 15z" fill="currentColor"/></svg></button>
   <button id="setBtn" class="q" aria-label="Settings" aria-haspopup="true" title="Settings">☰</button>
@@ -233,7 +304,7 @@ header{flex:none;background:var(--paper);border-bottom:1px solid var(--line);pos
  </div>
 
  <aside id="vp" aria-label="Vocabulary">
-  <div class="phead"><h2>Vocabulary</h2><button id="vx" class="q" aria-label="Close vocabulary">✕</button></div>
+  <div class="phead"><h2>Vocabulary</h2><span style="flex:1"></span><button id="vTrain" class="p">Train</button><button id="vx" class="q" aria-label="Close vocabulary">✕</button></div>
   <div class="pctl">
    <input id="vq" type="text" placeholder="Search words" aria-label="Search vocabulary">
    <select id="sort" aria-label="Sort words" style="background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:7px 9px">
@@ -251,6 +322,11 @@ header{flex:none;background:var(--paper);border-bottom:1px solid var(--line);pos
 </div>
 
 <div id="scrim"></div>
+<section id="tr" role="dialog" aria-modal="true" aria-labelledby="trT">
+ <div class="phead"><button id="trBack">‹ Back</button><h2 id="trT">Vocabulary trainer</h2><button id="trU">Undo</button><button id="trX" class="q" aria-label="Close trainer">✕</button></div>
+ <div id="trP"><i></i></div>
+ <div id="trB"></div>
+</section>
 <div id="tip"></div>
 <div id="cm"><button></button></div>
 <div id="tp"><span id="tpt"></span><button id="tpa">Add to vocabulary</button></div>
@@ -275,7 +351,7 @@ header{flex:none;background:var(--paper);border-bottom:1px solid var(--line);pos
   <input id="rate" type="range" min="0.5" max="1.4" step="0.05" style="width:100%" aria-label="Speech speed"></div>
  <hr>
  <div class="keys">
-  <b>n</b><span>Next section</span><b>p</b><span>Previous section</span><b>c</b><span>Contents</span>
+  <b>t</b><span>Train vocabulary</span><b>n</b><span>Next section</span><b>p</b><span>Previous section</span><b>c</b><span>Contents</span>
   <b>v</b><span>Vocabulary</span><b>s</b><span>Speak again</span><b>o</b><span>Open menu</span>
   <b>+ −</b><span>Text size</span><b>Esc</b><span>Close</span>
  </div>
@@ -401,7 +477,9 @@ function welcome(){
  '<ul><li><em>Hover or tap</em> a word for its translation</li><li><em>Click or tap</em> a word to hear it</li>'+
  '<li><em>Select a sentence</em> to hear it and see its translation. With a pen, draw across the text</li>'+
  '<li><em>Tap</em> a word with a finger or pen, or <em>right-click</em> it on a computer, to save it</li></ul>'+
+ '<div class="row"><button id="wTrain">Train vocabulary</button></div>'+
  '<p class="muted">You can also drop an EPUB or PDF anywhere on this page.</p></div>';
+ $('#wTrain').onclick=()=>trainer.open();
  $('#w1').onclick=()=>$('#fileIn').click();
  $('#w2').onclick=()=>showSub('#urlBar');
  $('#w3').onclick=()=>showSub('#pasteBar');
@@ -884,17 +962,18 @@ async function tapShow(w){
  clearTimeout(ht);hov=null;tip.style.display='none'; /* a pen also hovers */
  const word=w.textContent,k=plain(word),b=$('#tpa'),has=vocab.some(v=>v.k===k);
  b.textContent=has?'In vocabulary':'Add to vocabulary';b.disabled=has;
- tp.dataset.w=word;$('#tpt').textContent='…';place(w,null,tp);
+ tp.dataset.w=word;tp.from=w;$('#tpt').textContent='…';place(w,null,tp);
  const t=await translate(word);
  if(tp.dataset.w===word){$('#tpt').textContent=t||'No translation. Check your internet connection.';place(w,null,tp)}
 }
-async function addWord(word){
+async function addWord(word,from){
  const k=plain(word);if(!k||vocab.some(v=>v.k===k))return;
- const tr=await translate(word);
- vocab.push({id:Date.now()+Math.random(),word,k,tr,added:Date.now(),archived:false});
+ const ctx=sentenceOf(from),src=$('#docName').textContent.trim(),tr=await translate(word);
+ if(vocab.some(v=>v.k===k))return;
+ vocab.push({id:Date.now()+Math.random(),word,k,tr,added:Date.now(),archived:false,...(ctx&&{ctx}),...(src&&{src})});
  save();mark();count();renderV();toast('Added “'+k+'”');
 }
-$('#tpa').onclick=async()=>{const b=$('#tpa');b.disabled=true;b.textContent='Adding…';await addWord(tp.dataset.w);b.textContent='In vocabulary'};
+$('#tpa').onclick=async()=>{const b=$('#tpa');b.disabled=true;b.textContent='Adding…';await addWord(tp.dataset.w,tp.from);b.textContent='In vocabulary'};
 rd.addEventListener('contextmenu',e=>{
  if(touch)return;
  const w=e.target.closest('.w');if(!w)return;e.preventDefault();cw=w;
@@ -904,12 +983,470 @@ rd.addEventListener('contextmenu',e=>{
  cm.style.left=Math.min(e.clientX,innerWidth-cm.offsetWidth-8)+'px';
  cm.style.top=Math.min(e.clientY,innerHeight-cm.offsetHeight-8)+'px';
 });
-cm.firstChild.onclick=()=>{cm.style.display='none';addWord(cw.textContent)};
+cm.firstChild.onclick=()=>{cm.style.display='none';addWord(cw.textContent,cw)};
 document.addEventListener('click',e=>{
  if(!e.target.closest('.pop')&&!e.target.closest('#openBtn')&&!e.target.closest('#setBtn'))pops.closeAll();
  cm.style.display='none';
  if(!e.target.closest('#tp,.w'))tp.style.display='none';
 });
+
+/* ═══ Vocabulary trainer ════════════════════════════════════
+   Progress is kept inside each vocabulary entry, so export and import carry it:
+   v.s   {st:0 learning|1 review, p:learning step, d:due (ms), i:interval in days, e:ease, n:answers, l:lapses, x:days after relearning}
+   v.ctx sentence the word was saved from · v.src document name · v.note own note
+   Browser storage: hto options, hts answers per day */
+function sentenceOf(w){
+ const b=w&&w.closest('p,li,td,th,h1,h2,h3,h4,h5,h6,blockquote,div,section');if(!b)return'';
+ const r=document.createRange();r.setStart(b,0);r.setEndBefore(w);
+ const t=b.textContent,at=r.toString().length,len=w.textContent.length,end=/[.!?…\n׃]/;
+ let a=at,z=at+len;
+ while(a>0&&at-a<130&&!end.test(t[a-1]))a--;
+ while(z<t.length&&z-at<150&&!end.test(t[z]))z++;
+ if(a>0&&!end.test(t[a-1]))while(a<at&&!/\s/.test(t[a]))a++;
+ if(z<t.length&&!end.test(t[z]))while(z>at+len&&!/\s/.test(t[z]))z--;
+ if(z<t.length&&/[.!?…]/.test(t[z]))z++;
+ const s=t.slice(a,z).replace(/\s+/g,' ').trim();
+ return /[א-ת]\S*\s+\S*[א-ת]/.test(s)?s:'';
+}
+const trainer=(()=>{
+ const box=$('#tr'),body=$('#trB'),DAY=864e5,LEARNED=21;
+ const MODES={mix:['Smart mix','Fits the exercise to how well you know each word'],flash:['Flashcards','Turn the card and grade yourself'],
+  choice:['Multiple choice','Pick the right answer out of four'],listen:['Listening','Hear the word, pick its meaning'],
+  type:['Typing','Spell the Hebrew word'],write:['Handwriting','Write the Hebrew word with the pen'],
+  gap:['Fill the gap','Complete the sentence you found the word in'],match:['Matching pairs','Connect words and meanings']};
+ /* Common words offered by topic; nothing is added unless it is ticked */
+ const STARTER=[
+  ['Greetings and basics','שלום=hello, peace|תודה=thank you|בבקשה=please, you’re welcome|סליחה=sorry, excuse me|כן=yes|לא=no|להתראות=goodbye, see you|עכשיו=now|כאן=here|שם=there, name|גם=also|אבל=but|אולי=maybe|רק=only|עוד=more, another|הרבה=a lot|קצת=a little|מאוד=very|תמיד=always|ככה=like this'],
+  ['Question words and people','מי=who|מה=what|איפה=where|מתי=when|למה=why|איך=how|כמה=how much, how many|אני=I|אתה=you (m.)|הוא=he|היא=she|אנחנו=we|הם=they|איש=man|אישה=woman|ילד=boy, child|ילדה=girl|חבר=friend (m.)|אנשים=people|שכן=neighbour'],
+  ['Family and home','משפחה=family|אבא=dad|אמא=mum|אח=brother|אחות=sister, nurse|סבא=grandfather|סבתא=grandmother|בן=son|בת=daughter|בית=house, home|חדר=room|דלת=door|חלון=window|מטבח=kitchen|שולחן=table|כיסא=chair|מיטה=bed|מפתח=key|מדרגות=stairs|גינה=garden'],
+  ['Food and drink','אוכל=food|לחם=bread|מים=water|חלב=milk|קפה=coffee|תה=tea|ביצה=egg|גבינה=cheese|בשר=meat|עוף=chicken, poultry|דג=fish|אורז=rice|ירקות=vegetables|פירות=fruit|תפוח=apple|עגבנייה=tomato|מלח=salt|סוכר=sugar|ארוחה=meal|מסעדה=restaurant'],
+  ['Time and weather','יום=day|לילה=night|בוקר=morning|צהריים=noon|ערב=evening|שבוע=week|חודש=month|שנה=year|שעה=hour|דקה=minute|היום=today|מחר=tomorrow|אתמול=yesterday|קיץ=summer|חורף=winter|שמש=sun|גשם=rain|רוח=wind, spirit|חם=hot|קר=cold'],
+  ['City and travel','עיר=city|רחוב=street|דרך=way, road|מכונית=car|אוטובוס=bus|רכבת=train|מטוס=plane|תחנה=station, stop|כרטיס=ticket, card|חנות=shop|שוק=market|בית ספר=school|בית חולים=hospital|ים=sea|הר=mountain|ימינה=to the right|שמאלה=to the left|ישר=straight|קרוב=near, close|רחוק=far'],
+  ['Common verbs (basic form)','ללכת=to go, to walk|לבוא=to come|לאכול=to eat|לשתות=to drink|לישון=to sleep|לקרוא=to read, to call|לכתוב=to write|לדבר=to speak|לשמוע=to hear|לראות=to see|לדעת=to know|לחשוב=to think|לרצות=to want|לאהוב=to love, to like|לתת=to give|לקחת=to take|לקנות=to buy|לעבוד=to work|ללמוד=to learn, to study|לעזור=to help'],
+  ['Describing words','גדול=big|קטן=small|טוב=good|רע=bad|חדש=new|ישן=old (of things)|יפה=beautiful|קל=easy, light|קשה=difficult, hard|מהיר=fast|לאט=slowly|חזק=strong|עייף=tired|שמח=happy|עצוב=sad|זול=cheap|יקר=expensive, dear|פתוח=open|סגור=closed|נכון=correct, right'],
+  ['Numbers and colours','אחת=one|שתיים=two|שלוש=three|ארבע=four|חמש=five|שש=six|שבע=seven|שמונה=eight|תשע=nine|עשר=ten|מאה=hundred, century|אלף=thousand|לבן=white|שחור=black|אדום=red|כחול=blue|ירוק=green|צהוב=yellow|חום=brown, heat|אפור=grey'],
+  ['News and reading','עיתון=newspaper|חדשות=news|ספר=book|סיפור=story|מילה=word|משפט=sentence, trial|שאלה=question|תשובה=answer|ממשלה=government|ראש הממשלה=prime minister|מדינה=state, country|עולם=world|מלחמה=war|משטרה=police|צבא=army|חוק=law|בחירות=elections|כסף=money, silver|עבודה=work, job|בעיה=problem']
+ ].map(([t,l])=>[t,l.split('|').map(x=>x.split('='))]);
+ const o=Object.assign({neu:10,size:20,goal:30,dir:'mix',auto:true,vowels:true,done:'ask',mix:['flash','choice','listen','type','write','gap']},read('hto'));
+ const log=read('hts');
+ let S=null,view='home',scope='all',back=null,learnedNow=[];
+ function read(k){try{return JSON.parse(ls.get(k))||{}}catch(e){return{}}}
+ const saveO=()=>ls.set('hto',JSON.stringify(o));
+ const h=(t,p,...k)=>{const n=Object.assign(document.createElement(t),p||{});n.append(...k.flat().filter(x=>x!=null&&x!==false));return n};
+ const btn=(t,f,c)=>h('button',{type:'button',onclick:f,className:c||''},t);
+ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+ const day=(n=0)=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate()+n)};
+ const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+ const today=()=>log[key(day())]||{n:0,ok:0,nw:0};
+ const heb=v=>o.vowels?v.word:plain(v.word);
+ const plural=(n,w)=>n+' '+w+(n===1?'':'s');
+ const hasVoice=()=>'speechSynthesis' in window&&speechSynthesis.getVoices().some(v=>/^(he|iw)/i.test(v.lang));
+
+ /* ── Which words ── */
+ const active=()=>vocab.filter(v=>!v.archived);
+ const hard=v=>!!v.s&&(v.s.l>=3||v.s.e<=1.9);
+ const inScope=v=>scope==='all'||(scope==='hard'?hard(v):scope==='week'?v.added>=+day(-6):v.src===scope.slice(4));
+ const level=v=>!v.s?'New':v.s.st===0?'Learning':v.s.i<LEARNED?'Reviewing':'Learned';
+ const isDue=v=>!!v.s&&v.s.d<+day(1);
+ function plan(){
+  const a=active().filter(inScope),due=a.filter(isDue).sort((x,y)=>x.s.d-y.s.d);
+  const neu=a.filter(v=>!v.s).sort((x,y)=>x.added-y.added).slice(0,Math.max(0,o.neu-today().nw));
+  return{all:a,due,neu};
+ }
+
+ /* ── Spaced repetition: grade 0 again, 1 hard, 2 good, 3 easy ── */
+ function next(v,g){
+  const s=Object.assign({st:0,p:0,d:0,i:0,e:2.5,n:0,l:0,x:0},v.s),now=Date.now(),min=m=>now+m*6e4;
+  s.n++;
+  const review=i=>{s.st=1;s.p=0;s.x=0;s.i=Math.min(365,Math.round(i));s.d=+day(s.i)};
+  if(s.st===0){
+   if(g===0){s.p=0;s.d=min(1)}
+   else if(g===1)s.d=min(6);
+   else if(g===3)review(Math.max(4,s.x));
+   else if(s.p===0){s.p=1;s.d=min(10)}
+   else review(Math.max(1,s.x));
+  }else if(g===0){s.l++;s.e=Math.max(1.3,s.e-.2);s.x=Math.max(1,Math.round(s.i*.2));s.i=0;s.st=0;s.p=1;s.d=min(10)}
+  else{
+   const late=Math.max(0,(now-s.d)/DAY),i=s.i,a=Math.max(i+1,i*1.2),b=Math.max(a+1,(i+late/2)*s.e),c=Math.max(b+1,(i+late)*s.e*1.3);
+   if(g===1)s.e=Math.max(1.3,s.e-.15);if(g===3)s.e=Math.min(3.2,s.e+.15);
+   review([0,a,b,c][g]);
+  }
+  s.e=+s.e.toFixed(2);return s;
+ }
+ function when(s){
+  if(s.st===0)return Math.max(1,Math.round((s.d-Date.now())/6e4))+' min';
+  return s.i<31?plural(s.i,'day'):s.i<365?plural(Math.round(s.i/30.4),'month'):'1 year';
+ }
+ function record(ok,isNew){
+  const k=key(day()),d=log[k]??={n:0,ok:0,nw:0};d.n++;if(ok)d.ok++;if(isNew)d.nw++;
+  const ks=Object.keys(log).sort();while(ks.length>400)delete log[ks.shift()];
+  ls.set('hts',JSON.stringify(log));
+ }
+ function streak(){let n=0,i=log[key(day())]?.n?0:-1;while(log[key(day(i))]?.n){n++;i--}return n}
+
+ /* ── Screen frame ── */
+ function show(v,title,...kids){
+  view=v;$('#trT').textContent=title;body.replaceChildren(h('div',{},...kids));body.scrollTop=0;
+  $('#trU').style.visibility=v==='ask'&&S&&S.undo.length?'visible':'hidden';
+  $('#trBack').style.visibility=v==='home'?'hidden':'visible';
+  $('#trP').firstElementChild.style.width=(S&&v==='ask'?100*S.done/Math.max(1,S.total):0)+'%';
+ }
+ function open(){
+  pops.closeAll();for(const e of [tp,sp,tip,cm])e.style.display='none';
+  document.activeElement?.blur();getSelection().removeAllRanges();clearTimeout(selT);
+  box.classList.add('o');hdr.inert=$('#app').inert=true;home();
+ }
+ function close(){
+  commit();S=null;box.classList.remove('o');hdr.inert=$('#app').inert=false;
+  if('speechSynthesis' in window)speechSynthesis.cancel();
+  save();mark();count();renderV();
+ }
+ function goBack(){
+  if(view==='ask'){commit();S=null;home()}
+  else if(view==='edit'&&back)back();
+  else home();
+ }
+ const isOpen=()=>box.classList.contains('o');
+ function badge(){const p=plan0();$('#trN').textContent=p;$('#trN').style.display=p?'':'none'}
+ function plan0(){const s=scope;scope='all';const p=plan();scope=s;return p.due.length+p.neu.length}
+
+ /* ── Start page ── */
+ function home(){
+  S=null;const p=plan(),t=today(),srcs=[...new Set(active().map(v=>v.src).filter(Boolean))];
+  const opt=(v,l)=>h('option',{value:v,textContent:l,selected:v===scope});
+  const sel=h('select',{onchange:e=>{scope=e.target.value;home()}},opt('all','All my words'),opt('week','Saved in the last 7 days'),opt('hard','Difficult words'),srcs.map(s=>opt('src:'+s,'From: '+s)));
+  sel.setAttribute('aria-label','Words to train');
+  const n=p.due.length+p.neu.length;
+  const top=!active().length?h('div',{className:'tcard'},h('h3',{},'No words to train yet'),
+    h('p',{},'Save words while you read, or add your own words here.'),btn('Choose starter words',starterView,'p big'),h('div',{className:'tact'},btn('Add my own words',addView))):
+   h('div',{className:'tcard'},h('label',{className:'field'},h('span',{},'Words'),sel),
+    h('p',{},n?plural(p.due.length,'word')+' to review, '+p.neu.length+' new.':p.all.length?'Nothing is due now. Extra practice does not change the review dates.':'There are no words in this group.'),
+    p.all.length?btn(n?'Start training':'Extra practice',()=>start('mix',!n),'p big'):null);
+  show('home','Vocabulary trainer',
+   h('div',{className:'ttiles'},tile(streak(),'day streak'),tile(t.n+' / '+o.goal,'answers today'),
+    tile(active().filter(v=>level(v)==='Learned').length,'learned'),tile(active().length,'words')),
+   top,
+   p.all.length?h('div',{className:'tcard'},h('h3',{},'Or choose one exercise'),h('div',{className:'tgrid'},
+    Object.keys(MODES).filter(m=>m!=='mix').map(m=>{const b=btn(h('span',{},MODES[m][0],h('small',{},MODES[m][1])),()=>start(m,!n));return b}))):null,
+   h('div',{className:'tact'},btn('Add words',addView),btn('Starter words',starterView),btn('My words',wordsView),btn('Statistics',statsView),btn('Options',optionsView)));
+ }
+ const tile=(b,s)=>h('div',{},h('b',{},String(b)),h('span',{},s));
+
+ /* ── A training round ── */
+ async function start(mode,extra){
+  const p=plan();let list;
+  if(extra)list=shuffle(p.all.slice()).slice(0,o.size||undefined);
+  else{list=p.due.concat(p.neu);if(o.size)list=list.slice(0,o.size);
+   if(p.neu.length&&!list.some(v=>!v.s)&&list.length>4)list.splice(-Math.min(p.neu.length,Math.ceil(list.length/5)),99,...p.neu.slice(0,Math.ceil(list.length/5)))}
+  const bare=list.filter(v=>!v.tr);
+  if(bare.length){
+   show('wait','Vocabulary trainer',h('div',{className:'tcard tq'},'Looking up missing translations…'));
+   await Promise.all(bare.map(async v=>{const t=await translate(v.word);if(t)v.tr=t}));save();
+   if(!isOpen()||view!=='wait')return;
+   list=list.filter(v=>v.tr);
+   if(!list.length){home();return toast('These words have no translation yet. Connect to the internet, or add one under My words.',6000)}
+  }
+  for(const v of list)if(!v.ctx){const w=[...rd.querySelectorAll('.w')].find(e=>e.dataset.k===v.k),c=sentenceOf(w);if(c)v.ctx=c}
+  save();
+  if(mode==='gap'){const n=list.length;list=list.filter(gapOf);
+   if(!list.length)return toast('None of these words has a sentence yet. Words that you save from a text from now on keep their sentence.',6000);
+   if(list.length<n)toast(plural(n-list.length,'word')+' left out, because no sentence is saved for '+(n-list.length===1?'it':'them'))}
+  learnedNow=[];
+  S={mode,extra,list:list.map(v=>v.id),total:list.length,done:0,n:0,ok:0,miss:new Set(),seen:new Set(),undo:[],pend:null};
+  if(mode==='match')return matchRound();
+  ask();
+ }
+ const byId=id=>vocab.find(v=>v.id===id);
+ /* Grades are stored on Continue, so that “I was right” can still change them */
+ function commit(){
+  if(!S||!S.pend)return;const {v,g}=S.pend;S.pend=null;
+  S.undo.push({id:v.id,s:v.s?{...v.s}:null,list:S.list.slice(),done:S.done,n:S.n,ok:S.ok,miss:[...S.miss],log:JSON.stringify(log[key(day())]||null),learned:learnedNow.slice(),k:key(day())});
+  if(S.undo.length>30)S.undo.shift();
+  const was=level(v),isNew=!v.s;S.list.shift();S.n++;if(g>0)S.ok++;else S.miss.add(v.id);
+  let again;
+  if(S.extra)again=g===0;
+  else{v.s=next(v,g);again=v.s.st===0;save();
+   if(level(v)==='Learned'&&was!=='Learned')learnedNow.push(v.id)}
+  record(g>0,isNew&&!S.extra);
+  if(again)S.list.splice(g===0?3:7,0,v.id);else S.done++;
+ }
+ function undo(){
+  if(!S||!S.undo.length)return;S.pend=null;const u=S.undo.pop(),v=byId(u.id);
+  if(v){if(u.s)v.s=u.s;else delete v.s}
+  const l=JSON.parse(u.log);if(l)log[u.k]=l;else delete log[u.k];ls.set('hts',JSON.stringify(log));
+  Object.assign(S,{list:u.list,done:u.done,n:u.n,ok:u.ok,miss:new Set(u.miss)});learnedNow=u.learned;save();ask();
+ }
+ function advance(){commit();ask()}
+ function others(v,f){
+  const seen=new Set([f(v)]),out=[];
+  for(const x of shuffle(vocab.filter(x=>x!==v&&x.tr)))if(!seen.has(f(x))){seen.add(f(x));out.push(x);if(out.length===3)break}
+  return out;
+ }
+ const en=v=>(v.tr||'').trim().toLowerCase();
+ function gapOf(v){
+  if(!v.ctx)return null;RE.lastIndex=0;let m;
+  while((m=RE.exec(v.ctx)))if(plain(m[0])===v.k){RE.lastIndex=0;return[v.ctx.slice(0,m.index),m[0],v.ctx.slice(m.index+m[0].length)]}
+  return null;
+ }
+ function pick(v){
+  if(S.mode!=='mix')return S.mode;
+  const can={flash:1,choice:others(v,en).length>1,listen:hasVoice()&&others(v,en).length>1,type:1,write:1,gap:gapOf(v)&&others(v,x=>x.k).length>1};
+  const i=v.s&&v.s.st===1?v.s.i:0;
+  const want=i<4?['choice','flash','listen']:i<LEARNED?['listen','gap','type','flash','write']:['type','write','gap'];
+  const ok=l=>l.filter(m=>o.mix.includes(m)&&can[m]);
+  const l=ok(want).length?ok(want):ok(Object.keys(can));
+  return l.length?l[Math.random()*l.length|0]:'flash';
+ }
+ function ask(){
+  while(S.list.length&&!byId(S.list[0]))S.list.shift();
+  if(!S.list.length)return summary();
+  const v=byId(S.list[0]);
+  if(!v.s&&!S.extra&&!S.seen.has(v.id)&&S.mode!=='flash')return intro(v);
+  let m=pick(v);
+  if(m==='choice'||m==='listen'){if(others(v,en).length<2){m='flash';if(!S.few){S.few=1;toast('Multiple choice needs at least three words with different meanings, so flashcards are used.',5000)}}}
+  if(m==='gap'&&others(v,x=>x.k).length<2)m='type';
+  const toHeb=o.dir==='en'||(o.dir==='mix'&&Math.random()<.5);
+  ({flash:()=>flash(v,toHeb),choice:()=>choice(v,toHeb),listen:()=>choice(v,false,true),type:()=>typeIt(v),write:()=>write(v),gap:()=>gap(v)})[m]();
+ }
+ const titleOf=()=>S.extra?'Extra practice':MODES[S.mode][0];
+ const say=v=>btn('🔊 Listen',()=>speak(v.word));
+ const auto=v=>{if(o.auto)speak(v.word)};
+ function sentence(v){
+  const g=gapOf(v);if(!g)return null;
+  const d=h('div',{className:'tsen',title:'Hear the sentence',onclick:()=>speak(v.ctx)},g[0],h('b',{},g[1]),g[2]);d.style.cursor='pointer';return d;
+ }
+ const answer=v=>[h('div',{className:'the'},heb(v)),h('div',{className:'ten'},v.tr||'—'),sentence(v),v.note&&h('div',{className:'tnote'},v.note)];
+ function intro(v){
+  const go=()=>{S.seen.add(v.id);S.list.shift();S.list.splice(3,0,v.id);ask()};
+  show('ask','New word',h('div',{className:'tcard tq'},h('div',{className:'lab'},'New word'),answer(v),h('div',{className:'tact'},say(v))),
+   h('div',{className:'tact'},btn('I know this already',()=>{S.pend={v,g:3};advance()}),btn('Continue',go,'p')));
+  auto(v);
+ }
+ function grades(v){
+  if(S.extra)return h('div',{className:'tgrid'},btn('Again',()=>{S.pend={v,g:0};advance()}),btn('I knew it',()=>{S.pend={v,g:2};advance()},'p'));
+  return h('div',{className:'tgrid g4'},['Again','Hard','Good','Easy'].map((l,g)=>{
+   const b=btn(l,()=>{S.pend={v,g};advance()});b.append(h('small',{},when(next(v,g))));b.dataset.key=g+1;return b}));
+ }
+ function flash(v,toHeb){
+  const q=h('div',{className:'tcard tq'},h('div',{className:'lab'},toHeb?'How do you say this in Hebrew?':'What does this mean?'),
+   toHeb?h('div',{className:'ten'},v.tr):h('div',{className:'the'},heb(v)),!toHeb&&h('div',{className:'tact'},say(v)));
+  show('ask',titleOf(),q,h('div',{className:'tact'},btn('Show answer',()=>{
+   show('ask',titleOf(),h('div',{className:'tcard tq'},answer(v),h('div',{className:'tact'},say(v))),grades(v));if(toHeb)auto(v)},'p')));
+  if(!toHeb)auto(v);
+ }
+ /* Result of an exercise that checks itself */
+ function result(v,ok,given,keep){
+  S.pend={v,g:ok?2:0};
+  const c=h('div',{className:'tcard tq'},h('div',{className:'tres '+(ok?'ok':'no')},ok?'✓ Correct':'✗ Not correct'),
+   given&&h('div',{className:'tnote'},'You wrote: ',h('span',{dir:'rtl'},given)),answer(v),h('div',{className:'tact'},say(v)));
+  const act=h('div',{className:'tact'},!ok&&btn('Count as correct',()=>{S.pend.g=2;advance()}),btn('Continue',advance,'p'));
+  if(keep){keep.after(c,act);act.scrollIntoView({block:'nearest'})}else show('ask',titleOf(),c,act);
+  if(!ok||given!=null)auto(v);
+ }
+ function options(v,hebrew,label){
+  const f=hebrew?x=>x.k:en,all=shuffle([v,...others(v,f)]);let doneYet=false;
+  const g=h('div',{className:'tgrid'},all.map((x,i)=>{
+   const b=btn(hebrew?heb(x):x.tr,()=>{
+    if(doneYet)return;doneYet=true;const ok=x===v;
+    [...g.children].forEach((c,j)=>{c.disabled=true;if(all[j]===v){c.classList.add('ok');c.prepend('✓ ')}else if(c===b){c.classList.add('no');c.prepend('✗ ')}});
+    result(v,ok,null,g)},hebrew?'heb':'');b.dataset.key=i+1;return b}));
+  return g;
+ }
+ function choice(v,toHeb,listen){
+  show('ask',titleOf(),h('div',{className:'tcard tq'},h('div',{className:'lab'},listen?'Which meaning do you hear?':toHeb?'Which word is this in Hebrew?':'What does this mean?'),
+    listen?btn('🔊 Listen again',()=>speak(v.word),'big'):toHeb?h('div',{className:'ten'},v.tr):h('div',{className:'the'},heb(v)),
+    !listen&&!toHeb&&h('div',{className:'tact'},say(v))),options(v,toHeb));
+  if(listen)speak(v.word);else if(!toHeb)auto(v);
+ }
+ function gap(v){
+  const g=gapOf(v);
+  show('ask',titleOf(),h('div',{className:'tcard tq'},h('div',{className:'lab'},'Which word is missing?'),
+   h('div',{className:'tsen'},g[0],'\u2067_____\u2069',g[2])),options(v,true));
+ }
+ function typeIt(v){
+  const inp=h('input',{type:'text',className:'heb',autocomplete:'off',spellcheck:false});inp.lang='he';inp.setAttribute('aria-label','Hebrew word');
+  const coarse=matchMedia('(pointer:coarse)').matches;if(coarse)inp.inputMode='none';
+  const put=c=>{const a=inp.selectionStart,b=inp.selectionEnd;c?inp.setRangeText(c,a,b,'end'):inp.setRangeText('',a===b?Math.max(0,a-1):a,b,'end');inp.focus()};
+  const norm=t=>plain(t).replace(/[^א-ת]/g,'');
+  const check=()=>{const t=inp.value.trim();if(!t)return toast('Type the word first, or press “I don’t know”');result(v,norm(t)===norm(v.k),t)};
+  let hints=0;
+  const hint=btn('Hint',()=>{hints=Math.min(v.k.length,hints+1);inp.value=v.k.slice(0,hints);inp.focus()});
+  const keys=h('div',{className:'tkeys'},['קראטוןםפ','שדגכעיחלךף','זסבהנמצתץ'].map((r,i)=>h('div',{},[...r].map(c=>btn(c,()=>put(c))),i===2&&(()=>{const b=btn('⌫',()=>put(''));b.setAttribute('aria-label','Delete letter');return b})())),
+   h('div',{},btn('Space',()=>put(' '),'w2')));
+  show('ask',titleOf(),h('div',{className:'tcard tq'},h('div',{className:'lab'},'Type this in Hebrew, without vowel marks'),h('div',{className:'ten'},v.tr)),
+   inp,keys,h('div',{className:'tact'},btn('I don’t know',()=>result(v,false)),hint,btn('Check',check,'p')));
+  inp.focus();
+ }
+ function write(v){
+  const cv=h('canvas'),ghost=h('span',{},heb(v)),pad=h('div',{className:'tpad'},ghost,cv),strokes=[];ghost.style.display='none';
+  let c,cur=null;
+  const line=(s,i)=>{const [a,b]=[s[Math.max(0,i-1)],s[i]];c.lineWidth=b[2];c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0]+.01,b[1]);c.stroke()};
+  const draw=()=>{const r=devicePixelRatio||1;cv.width=cv.clientWidth*r;cv.height=cv.clientHeight*r;c=cv.getContext('2d');c.scale(r,r);
+   c.lineCap='round';c.strokeStyle=getComputedStyle(box).color;for(const s of strokes)s.forEach((_,i)=>line(s,i))};
+  const add=e=>{const b=cv.getBoundingClientRect();for(const x of (e.getCoalescedEvents?.().length?e.getCoalescedEvents():[e])){
+   cur.push([x.clientX-b.left,x.clientY-b.top,e.pointerType==='pen'&&e.pressure?2.5+e.pressure*5:4.5]);line(cur,cur.length-1)}};
+  let penSeen=false;
+  cv.onpointerdown=e=>{if(e.pointerType==='pen')penSeen=true;else if(penSeen&&e.pointerType==='touch')return; /* resting hand */
+   if(cur)return;e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(x){}cur=[];cur.id=e.pointerId;strokes.push(cur);add(e)};
+  cv.onpointermove=e=>{if(cur&&cur.id===e.pointerId)add(e)};
+  cv.onpointerup=cv.onpointercancel=e=>{if(cur&&cur.id===e.pointerId)cur=null};
+  const act=h('div',{className:'tact'},btn('Clear',()=>{strokes.length=0;cur=null;draw()}),
+   btn('Undo stroke',()=>{strokes.pop();cur=null;draw()}),
+   btn('Trace',()=>{ghost.style.display=ghost.style.display?'':'none'}),
+   btn('Show answer',()=>{q.replaceChildren(h('div',{className:'lab'},'Compare with your writing'),...answer(v).filter(Boolean),h('div',{className:'tact'},say(v)));act.replaceWith(h('div',{className:'tact',style:'display:block'},grades(v)));auto(v)},'p'));
+  const q=h('div',{className:'tcard tq'},h('div',{className:'lab'},'Write this in Hebrew by hand'),h('div',{className:'ten'},v.tr));
+  show('ask',titleOf(),q,pad,act);
+  new ResizeObserver((_,ob)=>cv.isConnected?draw():ob.disconnect()).observe(cv);draw();
+ }
+ /* Matching pairs is a game: it counts as practice, but leaves the review dates alone */
+ function matchRound(){
+  S.extra=true;const set=[],en_=new Set();
+  for(const id of S.list){const v=byId(id);if(v&&!en_.has(en(v))){en_.add(en(v));set.push(v);if(set.length===5)break}}
+  if(set.length<2){if(S.n)return summary();home();return toast('Matching pairs needs at least two words with different meanings.',5000)}
+  S.list=S.list.filter(id=>!set.some(v=>v.id===id));
+  const bad=new Set();let sel=null,left=set.length;
+  const g=h('div',{className:'tgrid'}),A=shuffle(set.slice()),B=shuffle(set.slice());
+  const mk=(v,side)=>{const b=btn(side?v.tr:heb(v),()=>{
+   if(!side)auto(v);
+   if(!sel||sel.side===side){sel?.b.classList.remove('on');sel=sel?.b===b?null:{b,v,side};if(sel)b.classList.add('on');return}
+   const a=sel;sel=null;a.b.classList.remove('on');g.querySelectorAll('.no').forEach(x=>x.classList.remove('no'));
+   if(a.v===v){for(const x of [a.b,b]){x.disabled=true;x.classList.add('ok');x.prepend('✓ ')}
+    const ok=!bad.has(v.id);S.n++;S.done++;if(ok)S.ok++;else S.miss.add(v.id);record(ok);
+    $('#trP').firstElementChild.style.width=100*S.done/S.total+'%';
+    if(!--left)g.after(h('div',{className:'tact'},btn(S.list.length>1?'Next pairs':'Finish',()=>S.list.length>1?matchRound():summary(),'p')))}
+   else{bad.add(a.v.id);bad.add(v.id);a.b.classList.add('no');b.classList.add('no')}
+  },side?'':'heb');return b};
+  A.forEach((v,i)=>g.append(mk(v,0),mk(B[i],1)));
+  show('ask',MODES.match[0],h('div',{className:'tcard'},'Tap a Hebrew word, then its meaning.'),g);
+ }
+ function summary(){
+  const s=S,miss=[...s.miss].map(byId).filter(Boolean),p=plan(),more=p.due.length+p.neu.length;S=null;
+  const ln=learnedNow.map(byId).filter(v=>v&&!v.archived);
+  if(o.done==='auto')ln.forEach(v=>v.archived=true);
+  save();count();
+  const arch=o.done==='ask'&&ln.length?h('div',{className:'tcard'},h('h3',{},plural(ln.length,'word')+' learned'),
+   h('p',{},ln.map(v=>plain(v.word)).join(', ')),h('p',{className:'muted'},'Archived words leave the trainer and lose their underline in the text.'),
+   h('div',{className:'tact'},btn('Archive',e=>{ln.forEach(v=>v.archived=true);save();count();e.target.closest('.tcard').remove();toast('Archived '+plural(ln.length,'word'))}),btn('Keep reviewing',e=>e.target.closest('.tcard').remove()))):null;
+  show('sum','Finished',h('div',{className:'ttiles'},tile(s.n,'answers'),tile(s.n?Math.round(100*s.ok/s.n)+'%':'–','correct'),tile(today().n+' / '+o.goal,'today'),tile(streak(),'day streak')),
+   o.done==='auto'&&ln.length?h('div',{className:'tcard'},'Learned and archived: '+ln.map(v=>plain(v.word)).join(', ')):arch,
+   miss.length?h('div',{className:'tcard'},h('h3',{},'Words to look at again'),miss.map(rowOf(summaryBack(s)))):null,
+   h('div',{className:'tact'},btn('Done',home),more?btn('Keep training',()=>start('mix',false),'p'):btn('Extra practice',()=>start('mix',true),'p')));
+ }
+ const summaryBack=()=>home;
+
+ /* ── My words ── */
+ const rowOf=b=>v=>h('button',{type:'button',className:'trow',onclick:()=>edit(v,b)},h('span',{className:'g'},v.tr||'—'),
+  h('small',{},v.archived?'Archived':level(v)+(hard(v)?', difficult':'')),h('span',{className:'heb'},heb(v)));
+ let wq='',wf='all';
+ function wordsView(){
+  const list=h('div'),opt=(v,l)=>h('option',{value:v,textContent:l,selected:v===wf});
+  const fill=()=>{const q=wq.trim().toLowerCase();
+   const L=vocab.filter(v=>(wf==='all'?!v.archived:wf==='Archived'?v.archived:wf==='hard'?!v.archived&&hard(v):!v.archived&&level(v)===wf)&&(!q||(v.tr||'').toLowerCase().includes(q)||v.k.includes(plain(q)))).sort((a,b)=>b.added-a.added);
+   list.replaceChildren(...(L.length?L.map(rowOf(wordsView)):[h('p',{className:'muted'},'No words here.')]))};
+  const s=h('input',{type:'text',value:wq,placeholder:'Search words',oninput:e=>{wq=e.target.value;fill()}});s.setAttribute('aria-label','Search words');
+  const f=h('select',{onchange:e=>{wf=e.target.value;fill()}},opt('all','All levels'),['New','Learning','Reviewing','Learned'].map(x=>opt(x,x)),opt('hard','Difficult'),opt('Archived','Archived'));
+  f.setAttribute('aria-label','Level');
+  fill();show('words','My words',h('div',{className:'tcard'},h('div',{className:'tgrid'},s,f),list),h('div',{className:'tact'},btn('Add words',addView,'p')));
+ }
+ const field=(l,n)=>h('label',{className:'field'},h('span',{},l),n);
+ function edit(v,b){
+  back=b||wordsView;
+  const w=h('input',{type:'text',className:'heb',value:v.word}),t=h('input',{type:'text',value:v.tr||''}),n=h('input',{type:'text',value:v.note||''}),c=h('textarea',{className:'heb',value:v.ctx||''});
+  const ok=()=>{const word=w.value.trim(),k=plain(word);
+   if(!/[א-ת]/.test(k))return toast('Enter a Hebrew word');
+   if(vocab.some(x=>x!==v&&x.k===k))return toast('This word is already in your vocabulary');
+   Object.assign(v,{word,k,tr:t.value.trim()});
+   n.value.trim()?v.note=n.value.trim():delete v.note;c.value.trim()?v.ctx=c.value.trim():delete v.ctx;
+   save();count();toast('Saved');back()};
+  show('edit','Edit word',h('div',{className:'tcard'},field('Hebrew (vowel marks are optional)',w),field('Translation',t),field('Own note or memory aid',n),field('Example sentence',c),
+    h('p',{className:'muted'},v.archived?'Archived':level(v)+(v.s?'. Next review '+new Date(v.s.d).toLocaleDateString('en-GB')+'. '+plural(v.s.n,'answer')+', forgotten '+plural(v.s.l,'time')+'.':'. Not trained yet.')),
+    h('div',{className:'tact'},say(v),v.s&&btn('Start over',()=>{if(!confirm('Clear the learning progress of this word?'))return;delete v.s;save();count();edit(v,b)}),
+     btn(v.archived?'Restore':'Archive',()=>{v.archived=!v.archived;save();count();edit(v,b)}))),
+   h('div',{className:'tact'},btn('Cancel',()=>back()),btn('Save',ok,'p')));
+ }
+ function addView(){
+  const ta=h('textarea',{placeholder:'שלום = hello\nבית'});ta.setAttribute('aria-label','Words to add');ta.dir='auto';
+  const go=async e=>{
+   const b=e.target,rows=ta.value.split(/\n/).map(l=>{const m=l.trim().match(/^([\u0590-\u05FF][\u0590-\u05FF\s"'־-]*?)\s*(?:[=\t,;:–]\s*(.*)|\s-\s(.*))?$/);return m&&{word:m[1].trim(),tr:(m[2]||m[3]||'').trim()}});
+   const good=rows.filter(Boolean);if(!good.length)return toast('Enter at least one Hebrew word, one on each line');
+   b.disabled=true;b.textContent='Adding…';let n=0,dup=0,none=0;
+   for(const r of good){const k=plain(r.word);if(vocab.some(v=>v.k===k)){dup++;continue}
+    const tr=r.tr||await translate(r.word);if(!tr)none++;
+    if(vocab.some(v=>v.k===k)){dup++;continue}
+    vocab.push({id:Date.now()+Math.random(),word:r.word,k,tr,added:Date.now(),archived:false});n++}
+   save();count();const bad=ta.value.split(/\n/).filter((l,i)=>l.trim()&&!rows[i]).length;
+   toast('Added '+plural(n,'word')+(dup?', '+dup+' already there':'')+(none?', '+none+' without a translation':'')+(bad?', '+plural(bad,'line')+' not understood':''),6000);
+   if(view!=='add')return;
+   if(bad){ta.value=ta.value.split(/\n/).filter((l,i)=>l.trim()&&!rows[i]).join('\n');b.disabled=false;b.textContent='Add'}else home()};
+  show('add','Add words',h('div',{className:'tcard'},h('p',{},'One word on each line. You can add your own translation after “=”. Without one, it is looked up for you.'),ta),
+   h('div',{className:'tact'},btn('Cancel',home),btn('Add',go,'p')));
+ }
+
+ /* ── Starter words ── */
+ const saved=w=>vocab.some(v=>v.k===plain(w));
+ function starterView(){
+  show('starter','Starter words',h('div',{className:'tcard'},h('p',{},'Common words by topic. Choose a topic, then tick the words you want in your vocabulary.'),
+   STARTER.map(([t,l])=>h('button',{type:'button',className:'trow',onclick:()=>topicView(t,l)},h('span',{className:'g'},t),h('small',{},l.filter(x=>saved(x[0])).length+' of '+l.length+' saved')))));
+ }
+ function topicView(t,l){
+  back=starterView;const free=l.filter(x=>!saved(x[0])),boxes=[];
+  const add=btn('',()=>{
+   const L=free.filter((_,i)=>boxes[i].checked),now=Date.now();
+   L.forEach(([word,tr],i)=>vocab.push({id:now+i+Math.random(),word,k:plain(word),tr,added:now+i,archived:false}));
+   save();count();toast('Added '+plural(L.length,'word'));starterView()},'p');
+  const upd=()=>{const n=boxes.filter(b=>b.checked).length;add.textContent=n?'Add '+plural(n,'word'):'Add';add.disabled=!n};
+  const rows=l.map(x=>{const i=free.indexOf(x);
+   const c=h('input',{type:'checkbox',disabled:i<0,checked:i<0,onchange:upd});if(i>=0)boxes[i]=c;
+   return h('label',{className:'trow chk'},c,h('span',{className:'g'},x[1]),i<0&&h('small',{},'Saved'),h('span',{className:'heb'},x[0]))});
+  const all=on=>{boxes.forEach(b=>b.checked=on);upd()};
+  show('edit',t,h('div',{className:'tcard'},free.length&&h('div',{className:'tact',style:'margin:0 0 8px'},btn('Tick all',()=>all(true)),btn('Untick all',()=>all(false))),rows),h('div',{className:'tact'},btn('Back',starterView),add));upd();
+ }
+
+ /* ── Statistics ── */
+ function bars(rows){const max=Math.max(1,...rows.map(r=>r[1]));
+  return h('div',{className:'tbars'},rows.flatMap(([l,n,t])=>{const i=h('i');i.style.width=n?Math.max(1,100*n/max)+'%':'0';const c=h('div',{title:t||l+': '+n},i);return[h('span',{className:'muted'},l),c,h('b',{},String(n))]}))}
+ function statsView(){
+  const a=active(),name=i=>i===0?'Today':day(i).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+  let n=0,ok=0;for(let i=0;i>-30;i--){const d=log[key(day(i))];if(d){n+=d.n;ok+=d.ok}}
+  const past=Array.from({length:14},(_,i)=>{const d=log[key(day(-i))]||{n:0,ok:0};return[name(-i),d.n,name(-i)+': '+d.n+' answers, '+d.ok+' correct']});
+  const soon=Array.from({length:7},(_,i)=>[name(i),a.filter(v=>v.s&&v.s.d<+day(i+1)&&(i===0||v.s.d>=+day(i))).length]);
+  const hd=a.filter(hard).sort((x,y)=>y.s.l-x.s.l);
+  show('stats','Statistics',
+   h('div',{className:'ttiles'},tile(streak(),'day streak'),tile(today().n+' / '+o.goal,'answers today'),tile(n?Math.round(100*ok/n)+'%':'–','correct, 30 days'),tile(n,'answers, 30 days')),
+   h('div',{className:'tcard'},h('h3',{},'Words by level'),bars(['New','Learning','Reviewing','Learned'].map(l=>[l,a.filter(v=>level(v)===l).length])),
+    h('p',{className:'muted',style:'margin:10px 0 0'},'A word counts as learned once its next review is at least 3 weeks away.')),
+   h('div',{className:'tcard'},h('h3',{},'Reviews coming up'),bars(soon)),
+   h('div',{className:'tcard'},h('h3',{},'Answers in the last 14 days'),bars(past)),
+   hd.length?h('div',{className:'tcard'},h('h3',{},'Difficult words'),hd.slice(0,20).map(rowOf(statsView)),h('div',{className:'tact'},btn('Practise these',()=>{scope='hard';start('mix',!(plan().due.length))},'p'))):null);
+ }
+
+ /* ── Options ── */
+ function optionsView(){
+  const sel=(k,vals)=>h('select',{onchange:e=>{const x=e.target.value;o[k]=/^\d+$/.test(x)?+x:x;saveO();badge()}},vals.map(([v,l])=>h('option',{value:v,textContent:l,selected:String(o[k])===String(v)})));
+  const chk=(l,on,f)=>h('label',{className:'chk'},h('input',{type:'checkbox',checked:on,onchange:e=>{f(e.target.checked);saveO()}}),l);
+  const nums=(...a)=>a.map(n=>[n,String(n)]);
+  show('options','Options',h('div',{className:'tcard'},
+    field('New words each day',sel('neu',nums(0,5,10,15,20,30,50))),field('Words in one round',sel('size',[...nums(10,20,30,50),[0,'No limit']])),
+    field('Daily goal, in answers',sel('goal',nums(10,20,30,50,100,200))),
+    field('Direction of flashcards and multiple choice',sel('dir',[['mix','Both'],['he','Hebrew to English'],['en','English to Hebrew']])),
+    field('When a word is learned',sel('done',[['ask','Ask me whether to archive it'],['auto','Archive it'],['keep','Keep reviewing it']])),
+    chk('Read words aloud automatically',o.auto,x=>o.auto=x),chk('Show vowel marks when a word has them',o.vowels,x=>o.vowels=x)),
+   h('div',{className:'tcard'},h('h3',{},'Exercises in the smart mix'),Object.keys(MODES).filter(m=>m!=='mix'&&m!=='match').map(m=>chk(MODES[m][0],o.mix.includes(m),x=>{o.mix=o.mix.filter(y=>y!==m);if(x)o.mix.push(m)}))));
+ }
+
+ $('#trX').onclick=close;$('#trBack').onclick=goBack;$('#trU').onclick=undo;
+ $('#trBtn').onclick=$('#vTrain').onclick=open;
+ /* While the trainer is open, its keys come first: Enter continues, 1 to 4 answer, Esc goes back */
+ document.addEventListener('keydown',e=>{
+  if(!isOpen())return;e.stopPropagation();
+  if(e.key==='Escape'){view==='home'?close():goBack();return}
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  const inField=typing(e),main=()=>{const b=body.querySelectorAll('.p');return b[b.length-1]};
+  if(e.key==='Enter'&&!/^(TEXTAREA|SELECT|BUTTON)$/.test(e.target.tagName)){const b=main();if(b){e.preventDefault();b.click()}}
+  else if(!inField&&/^[1-4]$/.test(e.key)){const b=body.querySelector('[data-key="'+e.key+'"]');if(b&&!b.disabled){e.preventDefault();b.click()}}
+ },true);
+ return{open,badge};
+})();
 
 /* ═══ Selecting sentences ═══════════════════════════════════ */
 let pressed=false,lastSel='',selT;
@@ -998,6 +1535,7 @@ $('#spx').onclick=()=>{sp.style.display='none';sp.dataset.t='';getSelection().re
 function count(){
  const live=vocab.filter(v=>!v.archived).length,arch=vocab.length-live;
  $('#vn').textContent=live;$('#an').textContent=arch?'('+arch+')':'(0)';
+ trainer.badge();
 }
 function renderV(){
  const q=query.trim().toLowerCase(),qh=plain(query.trim());
@@ -1049,8 +1587,12 @@ $('#imp').onchange=async e=>{
  try{
   const a=JSON.parse(await f.text());let n=0;
   for(const x of a){
-   if(!x||typeof x.word!=='string')continue;const k=plain(x.word);if(!k||vocab.some(v=>v.k===k))continue;
-   vocab.push({id:Date.now()+Math.random(),word:x.word,k,tr:x.tr||'',added:+x.added||Date.now(),archived:!!x.archived});n++;
+   if(!x||typeof x.word!=='string')continue;const k=plain(x.word);if(!k)continue;
+   const extra={};for(const f of ['ctx','src','note'])if(typeof x[f]==='string'&&x[f])extra[f]=x[f];
+   if(x.s&&['st','p','d','i','e','n','l'].every(f=>Number.isFinite(x.s[f])))extra.s={st:x.s.st,p:x.s.p,d:x.s.d,i:x.s.i,e:x.s.e,n:x.s.n,l:x.s.l,x:+x.s.x||0};
+   const old=vocab.find(v=>v.k===k);
+   if(old){for(const f in extra)if(!old[f])old[f]=extra[f];continue} /* a backup fills in what is missing, never replaces */
+   vocab.push({id:Date.now()+Math.random(),word:x.word,k,tr:x.tr||'',added:+x.added||Date.now(),archived:!!x.archived,...extra});n++;
   }
   save();count();renderV();mark();toast('Imported '+n+' new word'+(n===1?'':'s'));
  }catch(err){toast('This is not a valid vocabulary file')}
@@ -1072,6 +1614,7 @@ document.addEventListener('keydown',e=>{
  else if(k==='p'){step(-1);e.preventDefault()}
  else if(k==='c'){tc.classList.contains('o')?closeTc():openTc();e.preventDefault()}
  else if(k==='v'){$('#vb').click();e.preventDefault()}
+ else if(k==='t'){trainer.open();e.preventDefault()}
  else if(k==='s'){speak(sp.dataset.t||lastWord);e.preventDefault()}
  else if(k==='o'){pops.open($('#openPop'),$('#openBtn'));e.preventDefault()}
  else if(e.key==='+'||e.key==='='){$('#fp').click();e.preventDefault()}
