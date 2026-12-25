@@ -24,6 +24,7 @@ body{margin:0;overflow:hidden;display:flex;flex-direction:column;background:var(
 button,input,select,.btn{font:inherit;color:inherit}
 button,.btn{display:inline-flex;align-items:center;gap:6px;background:transparent;border:1px solid var(--line);
  border-radius:var(--r);padding:7px 11px;cursor:pointer;white-space:nowrap}
+button[hidden]{display:none}
 button:hover,.btn:hover{background:var(--acc-soft);border-color:var(--acc)}
 button:disabled{color:var(--mut);background:transparent;border-color:var(--line);cursor:default}
 .p{background:var(--acc);border-color:var(--acc);color:var(--paper);font-weight:600}
@@ -169,6 +170,16 @@ header{flex:none;background:var(--paper);border-bottom:1px solid var(--line);pos
 #scrim{position:fixed;inset:0;z-index:12;display:none;background:#0006}
 #scrim.o{display:block}
 
+#rec{width:min(620px,94vw);max-height:86vh;padding:0;border:1px solid var(--line);border-radius:var(--r);background:var(--paper);color:var(--ink)}
+#rec[open]{display:flex;flex-direction:column}
+#rec::backdrop{background:#0006}
+#recL{list-style:none;margin:0;padding:4px 14px 12px;overflow:auto}
+#recL li{display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:5px 0}
+#recL .go{flex:1;min-width:0;display:block;text-align:left;white-space:normal;border-color:transparent}
+#recL .go b{display:block;font:500 20px/1.35 'Frank Ruhl Libre',serif;overflow-wrap:anywhere}
+#recL .go span{display:block;color:var(--mut);font-size:14px}
+#recL .empty{color:var(--mut);padding:16px 0}
+
 /* ── Touch and small screens ─────────────────────────────── */
 @media(pointer:coarse){
  button,.btn{padding:11px 14px;min-height:44px}
@@ -258,7 +269,13 @@ header{flex:none;background:var(--paper);border-bottom:1px solid var(--line);pos
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="drop"><div>Drop an EPUB or PDF to open it</div></div>
 
+<dialog id="rec" aria-labelledby="recH">
+ <div class="phead"><h2 id="recH">Recent texts and files</h2><button id="recX" class="q" aria-label="Close recent texts and files">✕</button></div>
+ <ul id="recL"></ul>
+</dialog>
+
 <div id="openPop" class="pop">
+ <button id="mRec">Recent texts and files…</button>
  <label class="btn" style="border-color:transparent;width:100%">Open EPUB or PDF file…<input type="file" id="fileIn" accept=".epub,.pdf,application/epub+zip,application/pdf" hidden></label>
  <button id="mUrl">Open a web address…</button>
  <button id="mPaste">Paste Hebrew text…</button>
@@ -277,6 +294,7 @@ header{flex:none;background:var(--paper);border-bottom:1px solid var(--line);pos
  <div class="keys">
   <b>n</b><span>Next section</span><b>p</b><span>Previous section</span><b>c</b><span>Contents</span>
   <b>v</b><span>Vocabulary</span><b>s</b><span>Speak again</span><b>o</b><span>Open menu</span>
+  <b>r</b><span>Recent texts and files</span>
   <b>+ −</b><span>Text size</span><b>Esc</b><span>Close</span>
  </div>
 </div>
@@ -290,9 +308,11 @@ const plain=s=>s.replace(/[֑-ׇ]/g,'');
 const RE=/[א-ת֑-ׇֽֿׁׂ׳״]+/g;
 const MIME={png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',svg:'image/svg+xml',webp:'image/webp'};
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
-const idb=(w,v)=>new Promise((ok,no)=>{const o=indexedDB.open('hr',1);o.onupgradeneeded=()=>o.result.createObjectStore('k');
- o.onerror=()=>no(o.error);o.onsuccess=()=>{const s=o.result.transaction('k',w?'readwrite':'readonly').objectStore('k'),
- r=w?s.put(v,'book'):s.get('book');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}});
+/* idb(false,key) reads, idb(true,key,value) writes, idb(true,key) deletes */
+const idb=(w,key,v)=>new Promise((ok,no)=>{const o=indexedDB.open('hr',1);o.onupgradeneeded=()=>o.result.createObjectStore('k');
+ o.onerror=()=>no(o.error);o.onsuccess=()=>{const t=o.result.transaction('k',w?'readwrite':'readonly'),s=t.objectStore('k'),
+ r=!w?s.get(key):v===undefined?s.delete(key):s.put(v,key);
+ t.oncomplete=()=>{o.result.close();ok(r.result)};t.onabort=()=>{o.result.close();no(t.error)}}});
 const small=()=>matchMedia('(max-width:760px)').matches;
 
 let vocab=[];try{vocab=JSON.parse(ls.get('hv')||'[]')}catch(e){}
@@ -397,7 +417,7 @@ const prog={
 };
 function welcome(){
  rd.innerHTML='<div class="state"><b>שלום</b>Read Hebrew with translation and speech.'+
- '<div class="row"><button class="p" id="w1">Open a file</button><button id="w2">Open a web address</button><button id="w3">Paste text</button></div>'+
+ '<div class="row"><button class="p" id="w1">Open a file</button><button id="w2">Open a web address</button><button id="w3">Paste text</button><button id="wRec">Recent texts and files</button></div>'+
  '<ul><li><em>Hover or tap</em> a word for its translation</li><li><em>Click or tap</em> a word to hear it</li>'+
  '<li><em>Select a sentence</em> to hear it and see its translation. With a pen, draw across the text</li>'+
  '<li><em>Tap</em> a word with a finger or pen, or <em>right-click</em> it on a computer, to save it</li></ul>'+
@@ -405,6 +425,7 @@ function welcome(){
  $('#w1').onclick=()=>$('#fileIn').click();
  $('#w2').onclick=()=>showSub('#urlBar');
  $('#w3').onclick=()=>showSub('#pasteBar');
+ $('#wRec').hidden=!recents().length;$('#wRec').onclick=showRecents;
  $('#posWrap').classList.remove('o');setProg(0);$('#docName').textContent='';
 }
 function msgOf(e,fallback){
@@ -421,6 +442,88 @@ function showError(msg,retry){
  const o=document.createElement('button');o.textContent='Open something else';o.onclick=()=>pops.open($('#openPop'),$('#openBtn'));row.append(o);
  const c=document.createElement('button');c.textContent='Start screen';c.onclick=welcome;row.append(c);
  rd.append(d);$('#posWrap').classList.remove('o');setProg(0);
+}
+
+/* ═══ Recent texts and files ════════════════════════════════
+   The list with reading positions is in localStorage 'hrec', newest first. The content of each item is in
+   IndexedDB under 'r:'+id: {blob} for a file, {html} for pasted text, {title,html,front} for a web page. */
+const RECENT_MAX=20,KINDS={epub:'EPUB',pdf:'PDF',url:'Web page',paste:'Pasted text'};
+let recId=null; /* the item being read */
+const recents=()=>{try{return JSON.parse(ls.get('hrec'))||[]}catch(e){return[]}};
+const setRecents=l=>ls.set('hrec',JSON.stringify(l));
+const fileId=(name,f)=>'f:'+f.size+':'+name;
+const pasteId=html=>{let h=0;for(let i=0;i<html.length;i++)h=Math.imul(h,31)+html.charCodeAt(i)|0;return'p:'+html.length+':'+h};
+function pasteTitle(html){
+ const d=new DOMParser().parseFromString(html.replace(/<(?=\/?(p|div|h\d|li|br|td|tr)\b)/gi,' <'),'text/html');
+ const t=d.body.textContent.replace(/\s+/g,' ').trim();return t.length>80?t.slice(0,80).replace(/\s\S*$/,'')+'…':t;
+}
+/* Puts the item at the top of the list. data is its content, or null when that is stored already */
+function remember(item,data){
+ clearTimeout(st);savePos(); /* the text still on screen belongs to the previous item */
+ const l=recents(),e={i:0,f:0,...l.find(x=>x.id===item.id),...item,at:Date.now()};
+ const all=[e,...l.filter(x=>x.id!==e.id)];
+ setRecents(all.slice(0,RECENT_MAX));recId=e.id;
+ for(const x of all.slice(RECENT_MAX))idb(true,'r:'+x.id).catch(()=>{});
+ if(!data)return;
+ if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+ idb(true,'r:'+e.id,data).catch(x=>{console.warn('Could not save a copy',x);
+  if(e.kind==='url')return; /* can be fetched again */
+  setRecents(recents().filter(y=>y.id!==e.id));toast('Could not save a copy, so this will not be in the recent list',5000)});
+}
+function forget(id){setRecents(recents().filter(x=>x.id!==id));return idb(true,'r:'+id).catch(()=>{})}
+/* Articles open from the saved copy. A front page is fetched again, because its headlines go out of date */
+async function openRecent(id){
+ const e=recents().find(x=>x.id===id);if(!e)return;
+ const d=await idb(false,'r:'+id).catch(()=>null);
+ if(e.kind==='url'){
+  if(d&&!d.front)return showPage(e.name,d,null,true);
+  try{await openUrl(e.name)}
+  catch(x){if(!d)throw x;console.warn(x);await showPage(e.name,d,null,true);
+   toast('The page could not be fetched again. These are the saved headlines.',6000)}
+  return;
+ }
+ if(!d){await forget(id);throw new Error('The saved copy is no longer in this browser. Please open the original again.')}
+ return d.blob?openFile(d.blob,e.name,true):openPasted(d.html,e.name,true,e.title);
+}
+async function goRecent(id){
+ $('#rec').close();
+ try{await openRecent(id)}
+ catch(e){console.error(e);showError(msgOf(e,'This could not be opened again'),recents().some(x=>x.id===id)?()=>goRecent(id):null)}
+ finally{prog.hide()}
+}
+function renderRecents(){
+ const ul=$('#recL'),l=recents();ul.replaceChildren();
+ if(!l.length){const p=document.createElement('li');p.className='empty';p.textContent='Nothing yet. The last '+RECENT_MAX+' texts and files you open are listed here.';ul.append(p);return}
+ for(const e of l){
+  const li=document.createElement('li'),b=document.createElement('button'),t=document.createElement('b'),m=document.createElement('span');
+  b.className='go';t.dir='auto';t.textContent=e.title||e.name;
+  const where=e.n>1?(e.kind==='pdf'?'Page ':'Section ')+(e.i+1)+' of '+e.n:'';
+  let host='';if(e.kind==='url')try{host=new URL(e.name).hostname.replace(/^www\./,'')}catch(x){}
+  m.textContent=[e.id===recId?'Open now':'',/^claude-/.test(e.name)?'Written by Claude':KINDS[e.kind],host,where,new Date(e.at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})].filter(Boolean).join(' · ');
+  b.append(t,m);b.onclick=()=>goRecent(e.id);
+  const x=document.createElement('button');x.className='q';x.textContent='✕';x.title='Remove from this list';x.setAttribute('aria-label','Remove '+(e.title||e.name)+' from this list');
+  x.onclick=()=>{if(confirm('Remove “'+(e.title||e.name)+'” and its saved copy from this list?')){forget(e.id);renderRecents()}};
+  li.append(b,x);ul.append(li);
+ }
+}
+function showRecents(){pops.closeAll();savePos();renderRecents();$('#rec').showModal();$('#recL').scrollTop=0}
+$('#mRec').onclick=showRecents;
+$('#recX').onclick=()=>$('#rec').close();
+$('#rec').onclick=e=>{if(e.target===e.currentTarget)e.currentTarget.close()};
+/* Versions before the list kept one file or pasted text under 'book', and one web address in 'lu' */
+async function moveOldItem(){
+ if(ls.get('hrec')!==null)return;
+ const l=[],url=ls.get('lk')==='url'&&ls.get('lu'),b=await idb(false,'book').catch(()=>null);
+ let p=null;try{p=JSON.parse(ls.get('hp'))}catch(e){}
+ const add=(id,kind,name,title)=>l.push({id,kind,name,title,at:Date.now(),i:p&&p.n===name?p.i:0,f:p&&p.n===name?p.f:0});
+ if(url)add('u:'+url,'url',url,url);
+ if(b&&(b.blob||b.html)){
+  const id=b.blob?fileId(b.name,b.blob):pasteId(b.html);
+  await idb(true,'r:'+id,b.blob?{blob:b.blob}:{html:b.html});
+  add(id,!b.blob?'paste':/\.pdf$/i.test(b.name)||b.blob.type==='application/pdf'?'pdf':'epub',b.name,b.blob?b.name:pasteTitle(b.html));
+ }
+ setRecents(l);
+ if(b)idb(true,'book').catch(()=>{});
 }
 
 /* ═══ Opening: files, web pages, pasted text ════════════════ */
@@ -465,7 +568,7 @@ async function openEpub(f,name,fromStore){
  prog.set(.8,'Laying out the text…');
  Object.values(imgs).forEach(u=>u&&URL.revokeObjectURL(u));
  zip=z;pdf=null;urlDoc=null;pcache={};spine=sp;imgs={};toc=t;kind='epub';bookName=name;
- if(!fromStore){idb(true,{name,blob:f}).catch(()=>{});ls.set('lk','file')}
+ remember({id:fileId(name,f),kind,name,title:name,n:spine.length},fromStore?null:{blob:f});
  await startReading(name,'Section');
 }
 async function tocFromNav(z,path){
@@ -495,7 +598,7 @@ async function openPdf(f,name,fromStore){
  prog.set(.82,'Laying out the text…');
  Object.values(imgs).forEach(u=>u&&URL.revokeObjectURL(u));
  zip=null;pdf=pd;urlDoc=null;pcache={};spine=Array.from({length:pd.numPages},(_,i)=>i);imgs={};toc=t;kind='pdf';bookName=name;
- if(!fromStore){idb(true,{name,blob:f}).catch(()=>{});ls.set('lk','file')}
+ remember({id:fileId(name,f),kind,name,title:name,n:spine.length},fromStore?null:{blob:f});
  await startReading(name,'Page');
 }
 async function pdfToc(pd){
@@ -581,17 +684,15 @@ function isFrontPage(d,u,hs,articleText){
 let frontPage=null; /* the headlines to go back to from an article */
 async function openHeadline(u){
  const from=urlDoc&&urlDoc.front?{name:bookName,doc:urlDoc,top:rs.scrollTop}:null;
- try{await openUrl(u,false,from)}
+ try{await openUrl(u,from)}
  catch(e){console.error(e);toast(msgOf(e,'That article could not be opened'),9000)}
  finally{prog.hide()}
 }
 async function backToHeadlines(){
  const b=frontPage;if(!b)return;
- frontPage=null;urlDoc=b.doc;bookName=b.name;
- ls.set('lk','url');ls.set('lu',b.name);
- await startReading(b.name,'Page');rs.scrollTop=b.top;
+ await showPage(b.name,b.doc,null,true);rs.scrollTop=b.top;
 }
-async function openUrl(u,fromStore,from){
+async function openUrl(u,from){
  u=(u||'').trim();
  if(!/^https?:\/\//i.test(u)){if(/^[^\s\/]+\.[^\s\/]{2,}/.test(u))u='https://'+u;else throw new Error('That is not a full web address.')}
  prog.show('Fetching the page…',true);
@@ -608,20 +709,22 @@ async function openUrl(u,fromStore,from){
  const hs=headlines(d,u),front=isFrontPage(d,u,hs,text);
  if(front){title=(d.title||'').trim();html=hs.map(h=>'<div class="hl"><p>'+escHtml(h.t)+'</p><button type="button" data-open="'+escHtml(h.u)+'">Open article</button></div>').join('')}
  if(!/\S/.test(html.replace(/<[^>]*>/g,'')))throw new Error('No text was found on that page.');
+ await showPage(u,{title,html,front},from,false);
+}
+async function showPage(u,doc,from,fromStore){
  Object.values(imgs).forEach(x=>x&&URL.revokeObjectURL(x));
- zip=null;pdf=null;pcache={};urlDoc={title,html,front};frontPage=from||null;spine=[0];imgs={};toc=[];kind='url';bookName=u;
- if(!fromStore){ls.set('lk','url');ls.set('lu',u)}
+ zip=null;pdf=null;pcache={};urlDoc=doc;frontPage=from||null;spine=[0];imgs={};toc=[];kind='url';bookName=u;
+ remember({id:'u:'+u,kind,name:u,title:doc.title||u,n:1},fromStore?null:doc);
  await startReading(u,'Page');
 }
-async function openPasted(html,name,fromStore){
+async function openPasted(html,name,fromStore,title=pasteTitle(html)){
  Object.values(imgs).forEach(x=>x&&URL.revokeObjectURL(x));
  zip=null;pdf=null;pcache={};urlDoc={title:'',html};frontPage=null;spine=[0];imgs={};toc=[];kind='paste';bookName=name;
- if(!fromStore){idb(true,{name,html}).catch(()=>toast('Could not save the pasted text for next time'));ls.set('lk','paste')}
- await startReading('Pasted text','Page');
+ remember({id:pasteId(html),kind,name,title,n:1},fromStore?null:{html});
+ await startReading(title||'Pasted text','Page');
 }
 async function startReading(name,unit){
- let p=null;try{p=JSON.parse(ls.get('hp'))}catch(e){}
- const r=p&&p.n===bookName?p:{i:0,f:0};
+ const r=recents().find(x=>x.id===recId)||{i:0,f:0};
  $('#docName').textContent=name;
  $('#posWrap').classList.toggle('o',spine.length>1);
  $('#jump').max=spine.length;$('#jumpOf').textContent='of '+spine.length+' '+(unit==='Page'?'pages':'sections');
@@ -761,7 +864,8 @@ function updPos(){
  setProg(spine.length?(c.i+c.f)/spine.length:0);
  if(tc.classList.contains('o'))hiToc(c.i);
 }
-function savePos(){const c=cur();if(c&&!loading)ls.set('hp',JSON.stringify({n:bookName,i:c.i,f:+c.f.toFixed(4)}))}
+function savePos(){const c=cur();if(!c||loading)return;
+ const l=recents(),e=l.find(x=>x.id===recId);if(e){e.i=c.i;e.f=+c.f.toFixed(4);setRecents(l)}}
 let lastY=0;
 rs.addEventListener('scroll',()=>{
  tip.style.display='none';hov=null;cm.style.display='none';
@@ -1066,7 +1170,7 @@ document.addEventListener('keydown',e=>{
   if(tc.classList.contains('o'))closeTc();
   return;
  }
- if(typing(e)||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(typing(e)||e.ctrlKey||e.metaKey||e.altKey||$('#rec').open)return;
  const k=e.key.toLowerCase();
  if(k==='n'){step(1);e.preventDefault()}
  else if(k==='p'){step(-1);e.preventDefault()}
@@ -1074,6 +1178,7 @@ document.addEventListener('keydown',e=>{
  else if(k==='v'){$('#vb').click();e.preventDefault()}
  else if(k==='s'){speak(sp.dataset.t||lastWord);e.preventDefault()}
  else if(k==='o'){pops.open($('#openPop'),$('#openBtn'));e.preventDefault()}
+ else if(k==='r'){showRecents();e.preventDefault()}
  else if(e.key==='+'||e.key==='='){$('#fp').click();e.preventDefault()}
  else if(e.key==='-'||e.key==='_'){$('#fm').click();e.preventDefault()}
 });
@@ -1092,17 +1197,9 @@ addEventListener('resize',()=>{setTail();updPos()});
 /* ═══ Startup ═══════════════════════════════════════════════ */
 count();renderV();welcome();
 (async()=>{
- const last=ls.get('lk');
- try{
-  if(last==='url'&&ls.get('lu'))await openUrl(ls.get('lu'),true);
-  else{
-   const r=await idb(false);
-   if(r&&r.blob)await openFile(r.blob,r.name,true);
-   else if(r&&r.html)await openPasted(r.html,r.name,true);
-  }
- }catch(e){
-  console.warn('Could not reopen the last item',e);
-  if(last==='url')showError(msgOf(e,'The last web page could not be fetched again'),()=>openUrl(ls.get('lu'),true));
- }finally{prog.hide()}
+ let last;
+ try{await moveOldItem();last=recents()[0];if(last)await openRecent(last.id);$('#wRec')&&($('#wRec').hidden=!last)}
+ catch(e){console.warn('Could not reopen the last item',e);showError(msgOf(e,'The last item could not be opened again'),last?()=>goRecent(last.id):null)}
+ finally{prog.hide()}
 })();
 </script></body></html>
