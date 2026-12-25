@@ -64,7 +64,14 @@ Hands overlay implementation (all in `hebrew-typing-trainer.html`):
 - For element positions use `appRect()` / `appPoint()`, not `getBoundingClientRect()` / `clientX` directly.
 - Tested in headless Chromium only, not on a real iPhone or Android phone.
 
+### Installing as an app (December 2026)
+- Chrome needs `hebrew-typing-trainer.webmanifest` and `hebrew-typing-trainer-icons/` next to the HTML file. Do not change `id` in the manifest, or installed copies stop being recognised as the same app.
+- No service worker: the installed app needs an internet connection to open.
+- Opened from file://, the app works as before, but the console shows a harmless error that the manifest is blocked.
+- To test: `Page.getInstallabilityErrors` over CDP in full Chromium with a persistent profile. The headless shell always returns an empty list.
+
 ## FILES IN THE PROJECT FOLDER
 - `hebrew-typing-trainer.html`: the app, latest version including the hands overlay (this is the file to continue from).
 - `hebrew-typing-trainer-HANDOVER_md.docx`: full requirements and decisions up to before the hands overlay (the hands overlay is not in it; see above).
 - `handoff.md`: this file.
+- `hebrew-typing-trainer.webmanifest`, `hebrew-typing-trainer-icons/`: name and icons for installing the app from Chrome.
