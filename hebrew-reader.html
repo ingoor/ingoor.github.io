@@ -28,9 +28,10 @@ button:hover,.btn:hover{background:var(--acc-soft);border-color:var(--acc)}
 button:disabled{color:var(--mut);background:transparent;border-color:var(--line);cursor:default}
 .p{background:var(--acc);border-color:var(--acc);color:var(--paper);font-weight:600}
 .p:hover{background:var(--acc);border-color:var(--acc);filter:brightness(1.08)}
+.p:disabled,.p:disabled:hover{background:transparent;border-color:var(--line);filter:none}
 .q{border-color:transparent}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-input[type=text],input[type=url],input[type=number]{background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:7px 10px;min-width:0}
+input[type=text],input[type=url],input[type=number],input[type=password]{background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:7px 10px;min-width:0}
 input[type=range]{accent-color:var(--acc)}
 .muted{color:var(--mut)}
 
@@ -55,6 +56,18 @@ header{flex:none;background:var(--paper);border-bottom:1px solid var(--line);pos
 .sub.o{display:flex}
 #pasteIn{min-height:110px;max-height:32vh;overflow:auto;background:var(--bg);border:1px solid var(--line);
  border-radius:var(--r);padding:10px 12px;direction:rtl;text-align:right;font:19px/1.7 'Frank Ruhl Libre',serif}
+#genBar{max-height:calc(100dvh - 70px);overflow:auto;padding-top:4px}
+#genBar .f{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+#genBar .f>.l{flex:0 0 92px;color:var(--mut)}
+#genBar .f>input[type=text],#genBar .f>input[type=password],#genBar .f>select{flex:1;min-width:180px}
+#genBar .seg{flex-wrap:wrap}
+#genBar .seg button{flex:none}
+#genBar input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc);vertical-align:-4px;margin:0 6px 0 0}
+#genBar label.c{display:inline-flex;align-items:center;min-height:36px;margin-right:14px}
+#genBar p{margin:0}
+#genErr{color:var(--warn);font-weight:600}
+#genErr:empty,#genStat:empty{display:none}
+#genN{width:88px}
 #pasteIn:empty:before{content:attr(data-ph);color:var(--mut);direction:ltr;display:block;text-align:left;font:15px Assistant,sans-serif}
 
 /* ── Popovers ────────────────────────────────────────────── */
@@ -216,6 +229,17 @@ header{flex:none;background:var(--paper);border-bottom:1px solid var(--line);pos
   <div id="pasteIn" contenteditable="true" role="textbox" aria-label="Pasted text" data-ph="Paste Hebrew text here, then press Open"></div>
   <div class="row"><button id="pasteGo" class="p">Open</button><button id="pasteX">Cancel</button><span class="muted">Formatting from web pages and documents is kept.</span></div>
  </div>
+ <form id="genBar" class="sub" autocomplete="off" aria-label="Write a new text with Claude">
+  <div class="f"><span class="l">Words</span><div class="seg" id="genLen"><button type="button" data-v="50">50</button><button type="button" data-v="100">100</button><button type="button" data-v="200">200</button><button type="button" data-v="400">400</button><button type="button" data-v="800">800</button></div><input id="genN" type="number" min="20" max="1500" step="1" aria-label="Number of words"></div>
+  <div class="f"><span class="l">Difficulty</span><div class="seg" id="genLev"><button type="button" data-v="child">Child</button><button type="button" data-v="beginner">Beginner</button><button type="button" data-v="intermediate">Intermediate</button><button type="button" data-v="advanced">Advanced</button></div></div>
+  <div class="f"><label class="c"><input type="checkbox" id="genVoc"><span id="genVocL"></span></label><label class="c"><input type="checkbox" id="genNik">Vowel marks</label></div>
+  <div class="f"><label class="l" for="genTop">Topic</label><input id="genTop" type="text" maxlength="200" placeholder="Leave empty for a surprise"></div>
+  <div class="f"><label class="l" for="genMod">Model</label><select id="genMod" style="background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:7px 9px"></select></div>
+  <div class="f" id="genKeyRow"><label class="l" for="genKey">API key</label><input id="genKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…"></div>
+  <p class="muted" id="genKeyNote">The key is kept in this browser only and is sent only to Anthropic. <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener" style="color:inherit">Create a key</a></p>
+  <p id="genErr" role="alert"></p><p id="genStat" role="status"></p>
+  <div class="row"><button id="genGo" class="p">Write text</button><button type="button" id="genX">Cancel</button><button type="button" id="genForget" class="q">Remove saved key</button></div>
+ </form>
  <div id="prog"><i></i></div>
 </header>
 
@@ -262,6 +286,7 @@ header{flex:none;background:var(--paper);border-bottom:1px solid var(--line);pos
  <label class="btn" style="border-color:transparent;width:100%">Open EPUB or PDF file…<input type="file" id="fileIn" accept=".epub,.pdf,application/epub+zip,application/pdf" hidden></label>
  <button id="mUrl">Open a web address…</button>
  <button id="mPaste">Paste Hebrew text…</button>
+ <button id="mGen">Write a new text with Claude…</button>
 </div>
 
 <div id="setPop" class="pop">
@@ -397,7 +422,7 @@ const prog={
 };
 function welcome(){
  rd.innerHTML='<div class="state"><b>שלום</b>Read Hebrew with translation and speech.'+
- '<div class="row"><button class="p" id="w1">Open a file</button><button id="w2">Open a web address</button><button id="w3">Paste text</button></div>'+
+ '<div class="row"><button class="p" id="w1">Open a file</button><button id="w2">Open a web address</button><button id="w3">Paste text</button><button id="w4">Write a new text</button></div>'+
  '<ul><li><em>Hover or tap</em> a word for its translation</li><li><em>Click or tap</em> a word to hear it</li>'+
  '<li><em>Select a sentence</em> to hear it and see its translation. With a pen, draw across the text</li>'+
  '<li><em>Tap</em> a word with a finger or pen, or <em>right-click</em> it on a computer, to save it</li></ul>'+
@@ -405,6 +430,7 @@ function welcome(){
  $('#w1').onclick=()=>$('#fileIn').click();
  $('#w2').onclick=()=>showSub('#urlBar');
  $('#w3').onclick=()=>showSub('#pasteBar');
+ $('#w4').onclick=()=>showSub('#genBar');
  $('#posWrap').classList.remove('o');setProg(0);$('#docName').textContent='';
 }
 function msgOf(e,fallback){
@@ -613,11 +639,11 @@ async function openUrl(u,fromStore,from){
  if(!fromStore){ls.set('lk','url');ls.set('lu',u)}
  await startReading(u,'Page');
 }
-async function openPasted(html,name,fromStore){
+async function openPasted(html,name,fromStore,title){
  Object.values(imgs).forEach(x=>x&&URL.revokeObjectURL(x));
  zip=null;pdf=null;pcache={};urlDoc={title:'',html};frontPage=null;spine=[0];imgs={};toc=[];kind='paste';bookName=name;
- if(!fromStore){idb(true,{name,html}).catch(()=>toast('Could not save the pasted text for next time'));ls.set('lk','paste')}
- await startReading('Pasted text','Page');
+ if(!fromStore){idb(true,{name,html,title}).catch(()=>toast('Could not save the pasted text for next time'));ls.set('lk','paste')}
+ await startReading(title||'Pasted text','Page');
 }
 async function startReading(name,unit){
  let p=null;try{p=JSON.parse(ls.get('hp'))}catch(e){}
@@ -766,7 +792,7 @@ let lastY=0;
 rs.addEventListener('scroll',()=>{
  tip.style.display='none';hov=null;cm.style.display='none';
  const y=rs.scrollTop;
- if(small()&&!$('#urlBar').classList.contains('o')&&!$('#pasteBar').classList.contains('o')){
+ if(small()&&!$('#urlBar').classList.contains('o')&&!$('#pasteBar').classList.contains('o')&&!$('#genBar').classList.contains('o')){
   if(y>lastY+8&&y>90)hdr.classList.add('hide');else if(y<lastY-8)hdr.classList.remove('hide');
  }
  lastY=y;
@@ -827,11 +853,13 @@ $('#openBtn').onclick=e=>{e.stopPropagation();$('#openPop').classList.contains('
 $('#setBtn').onclick=e=>{e.stopPropagation();$('#setPop').classList.contains('o')?pops.closeAll():pops.open($('#setPop'),$('#setBtn'))};
 function showSub(sel){
  pops.closeAll();hdr.classList.remove('hide');
- for(const s of ['#urlBar','#pasteBar'])$(s).classList.toggle('o',s===sel&&!$(sel).classList.contains('o'));
- if($(sel).classList.contains('o'))(sel==='#urlBar'?$('#urlIn'):$('#pasteIn')).focus();
+ for(const s of ['#urlBar','#pasteBar','#genBar'])$(s).classList.toggle('o',s===sel&&!$(sel).classList.contains('o'));
+ if(!$(sel).classList.contains('o'))return;
+ if(sel==='#genBar')showGen();else(sel==='#urlBar'?$('#urlIn'):$('#pasteIn')).focus();
 }
 $('#mUrl').onclick=()=>showSub('#urlBar');
 $('#mPaste').onclick=()=>showSub('#pasteBar');
+$('#mGen').onclick=()=>showSub('#genBar');
 $('#urlX').onclick=()=>$('#urlBar').classList.remove('o');
 $('#pasteX').onclick=()=>$('#pasteBar').classList.remove('o');
 async function goUrl(){
@@ -854,6 +882,132 @@ $('#pasteGo').onclick=async()=>{
  try{await openPasted(html,'paste-'+Date.now(),false);$('#pasteBar').classList.remove('o');$('#pasteIn').innerHTML=''}
  catch(e){console.error(e);showError(msgOf(e,'That text could not be opened'))}
  finally{prog.hide()}
+};
+
+/* ═══ New texts written by Claude ═══════════════════════════
+   The page calls the Claude API directly with the reader's own key, which is kept in this browser only.
+   Never put a key in this file: the page and its repository are public. */
+const GEN_MODELS=[['claude-opus-5-6','Opus 5.6: best Hebrew'],['claude-sonnet-5-6','Sonnet 5.6: half the price'],['claude-haiku-5-5','Haiku 5.5: fastest and cheapest']];
+const GEN_LEVELS={
+ child:'a child aged 6 to 8 who is learning to read: short, simple sentences, everyday words, concrete events, some repetition',
+ beginner:'an adult learner at CEFR level A1 to A2: short main clauses, very common words, mostly present tense with a little simple past, no idioms',
+ intermediate:'an adult learner at CEFR level B1 to B2: all tenses, linked sentences, common idioms, a broader but still everyday vocabulary',
+ advanced:'a reader at CEFR level C1 or above: the rich vocabulary, idiom and varied sentence structure of a good Israeli newspaper or short story'
+};
+/* One of each is drawn at random, so that the same settings still give a different text */
+const GEN_FORMS=['a short story','a diary entry','a letter to a friend','a dialogue between two people','a news-style report','a travel description','a humorous anecdote','a portrait of a person','a folk tale','an explanation of how something works'];
+const GEN_THEMES=['a market','the sea','a neighbour','a train journey','food and cooking','an animal','a mistake that turned out well','the weather','a small shop','music','a family visit','a lost object','work','a museum','sport','a garden','an invention','a holiday','the night','learning something new','a village','a city street','the desert','friendship'];
+const GEN_SCHEMA={type:'object',additionalProperties:false,required:['title','paragraphs'],
+ properties:{title:{type:'string'},paragraphs:{type:'array',items:{type:'string'}}}};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const hebWords=t=>(t.match(RE)||[]).length;
+const genLoad=(k,d)=>{try{return JSON.parse(ls.get(k))||d}catch(e){return d}};
+const gen_={n:200,level:'beginner',voc:true,nik:true,model:GEN_MODELS[0][0],...genLoad('hgen',{})};
+if(!GEN_MODELS.some(m=>m[0]===gen_.model))gen_.model=GEN_MODELS[0][0];
+let genCtl=null;
+for(const [v,l] of GEN_MODELS)$('#genMod').add(new Option(l,v));
+
+function showGen(){
+ const n=vocab.filter(v=>!v.archived).length,key=!!ls.get('hkey');
+ $('#genVocL').textContent='Use words from my vocabulary ('+n+')';$('#genVoc').disabled=!n;$('#genVoc').checked=gen_.voc&&!!n;
+ $('#genNik').checked=gen_.nik;$('#genMod').value=gen_.model;$('#genN').value=gen_.n;
+ $('#genLen').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.v===gen_.n)));
+ $('#genLev').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===gen_.level)));
+ $('#genKeyRow').style.display=$('#genKeyNote').style.display=key?'none':'';$('#genForget').style.display=key?'':'none';
+}
+function setGen(o){Object.assign(gen_,o);ls.set('hgen',JSON.stringify(gen_));showGen()}
+$('#genLen').querySelectorAll('button').forEach(b=>b.onclick=()=>setGen({n:+b.dataset.v}));
+$('#genN').onchange=e=>setGen({n:Math.max(20,Math.min(1500,Math.round(+e.target.value)||200))});
+/* Easy levels start with vowel marks, harder ones without; the box can still be changed */
+$('#genLev').querySelectorAll('button').forEach(b=>b.onclick=()=>setGen({level:b.dataset.v,nik:/child|beginner/.test(b.dataset.v)}));
+$('#genVoc').onchange=e=>setGen({voc:e.target.checked});
+$('#genNik').onchange=e=>setGen({nik:e.target.checked});
+$('#genMod').onchange=e=>setGen({model:e.target.value});
+$('#genForget').onclick=()=>{if(!confirm('Remove the API key from this browser?'))return;try{localStorage.removeItem('hkey')}catch(e){}showGen()};
+$('#genX').onclick=()=>{if(genCtl)genCtl.abort();else $('#genBar').classList.remove('o')};
+
+function genPrompt(){
+ const topic=$('#genTop').value.trim(),old=genLoad('hgt',[]),L=[];
+ L.push('Write a new text of about '+gen_.n+' Hebrew words (within 10%).','Reader: '+GEN_LEVELS[gen_.level]+'.');
+ L.push(topic?'Topic, as the reader typed it: '+topic:'Form: '+pick(GEN_FORMS)+'. Theme: '+pick(GEN_THEMES)+'.');
+ L.push(gen_.nik?'Write every Hebrew word with full and correct vowel marks (nikud), in the title too.':'Write without vowel marks, in standard full spelling (ktiv male).');
+ if($('#genVoc').checked){
+  const w=vocab.filter(v=>!v.archived).map(v=>[Math.random(),v]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]).slice(0,Math.max(5,Math.min(40,Math.round(gen_.n/8))));
+  L.push('The reader is practising the words below. Use as many as fit naturally, inflected as the sentence needs. Leave out any that would sound forced.',
+   w.map(v=>v.k+(v.tr?' ('+v.tr+')':'')).join(', '));
+ }
+ if(old.length)L.push('The reader has already read texts with these titles. Write something clearly different: '+old.join(' | '));
+ return L.join('\n\n');
+}
+const GEN_SYSTEM='You write reading texts for people learning Hebrew. Write natural, correct, contemporary Israeli Hebrew, with a clear beginning and end, and keep strictly to the level asked for. '+
+ 'Readers copy what they see, so check spelling, gender and number agreement, and any vowel marks. Everything in the title and paragraphs is Hebrew: no translation, transliteration, notes or formatting marks. '+
+ 'Put each paragraph, or each line of a dialogue, in its own entry.';
+
+function genError(status,type,msg){
+ if(status===401)return /CORS/i.test(msg)?'Your Anthropic organization does not allow requests from a browser. Change this in the Claude Console settings.':'The API key was not accepted. Remove it and enter a valid key.';
+ if(status===402||/credit balance|billing/i.test(msg))return 'Your API account has no credit left. Add credit in the Claude Console.';
+ if(/spend|usage limit/i.test(msg))return 'Your API account has reached its spend limit. Raise it in the Claude Console.';
+ if(status===403)return 'This API key may not use this model.';
+ if(status===404)return 'This model is not available for your API key. Choose another model.';
+ if(status===429)return 'Too many requests, or the limit of your API account is reached. Wait a minute and try again.';
+ if(status>=500||/overloaded|api_error|timeout/.test(type))return 'Claude is busy at the moment. Try again shortly.';
+ return 'Claude could not do this'+(msg?': '+msg:'.');
+}
+async function callClaude(key,onText){
+ const h={'content-type':'application/json','x-api-key':key,'anthropic-version':'2026-10-21','anthropic-dangerous-direct-browser-access':'true'};
+ const body={model:gen_.model,max_tokens:8000+gen_.n*25,stream:true,system:GEN_SYSTEM,
+  output_config:{effort:'medium',format:{type:'json_schema',schema:GEN_SCHEMA}},messages:[{role:'user',content:genPrompt()}]};
+ /* If a safety check declines the request by mistake, another model answers instead. Haiku has no such option */
+ if(!/haiku/.test(gen_.model)){h['anthropic-beta']='server-side-fallback-2026-07-01';body.fallbacks='default'}
+ let idle;const alive=()=>{clearTimeout(idle);idle=setTimeout(()=>genCtl&&genCtl.abort('idle'),90000)};
+ alive();
+ try{
+  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:h,body:JSON.stringify(body),signal:genCtl.signal});
+  if(!r.ok){const j=await r.json().catch(()=>({})),e=j.error||{};throw new Error(genError(r.status,e.type||'',e.message||''))}
+  const rd_=r.body.getReader(),dec=new TextDecoder();let buf='',text='',stop='',done=false;
+  for(;;){
+   const c=await rd_.read();if(c.done)break;alive();
+   buf+=dec.decode(c.value,{stream:true});
+   const lines=buf.split('\n');buf=lines.pop();
+   for(const l of lines){
+    if(!l.startsWith('data:'))continue;
+    const ev=JSON.parse(l.slice(5));
+    if(ev.type==='error')throw new Error(genError(0,ev.error.type||'',ev.error.message||''));
+    if(ev.type==='content_block_start'&&ev.content_block.type==='text')text=ev.content_block.text||'';
+    else if(ev.type==='content_block_delta'&&ev.delta.type==='text_delta'){text+=ev.delta.text;onText(text)}
+    else if(ev.type==='message_delta')stop=ev.delta.stop_reason||stop;
+    else if(ev.type==='message_stop')done=true;
+   }
+  }
+  if(stop==='refusal')throw new Error('Claude declined to write about this. Try another topic.');
+  if(stop==='max_tokens')throw new Error('The text became too long and was cut off. Try fewer words.');
+  let out=null;if(done&&stop==='end_turn')try{out=JSON.parse(text)}catch(e){}
+  const ps=out&&Array.isArray(out.paragraphs)?out.paragraphs.filter(p=>typeof p==='string'&&p.trim()):[];
+  if(!ps.length)throw new Error('The text arrived incomplete. Try again.');
+  return{title:String(out.title||'').trim(),paragraphs:ps};
+ }finally{clearTimeout(idle)}
+}
+$('#genBar').onsubmit=async e=>{
+ e.preventDefault();if(genCtl)return;
+ const err=$('#genErr'),stat=$('#genStat'),go=$('#genGo'),typed=$('#genKey').value.trim(),key=ls.get('hkey')||typed;
+ err.textContent='';
+ if(!key){err.textContent='Enter your API key first.';$('#genKey').focus();return}
+ if(!/^[\x21-\x7e]+$/.test(key)){err.textContent='This does not look like an API key.';return}
+ genCtl=new AbortController();go.disabled=true;stat.textContent='Claude is thinking…';
+ let shown=0;
+ try{
+  const t=await callClaude(key,x=>{const now=Date.now();if(now-shown<1500)return;shown=now; /* e-ink: update rarely */
+   stat.textContent='Writing… '+hebWords(x)+' of about '+gen_.n+' words'});
+  if(typed&&!ls.get('hkey'))ls.set('hkey',typed);
+  $('#genKey').value='';
+  if(t.title)ls.set('hgt',JSON.stringify([plain(t.title),...genLoad('hgt',[])].slice(0,20)));
+  await openPasted((t.title?'<h2>'+escHtml(t.title)+'</h2>':'')+t.paragraphs.map(p=>'<p>'+escHtml(p)+'</p>').join(''),'claude-'+Date.now(),false,t.title||'Text by Claude');
+  $('#genBar').classList.remove('o');
+ }catch(x){
+  console.warn('Claude',x);
+  if(genCtl.signal.aborted)err.textContent=genCtl.signal.reason==='idle'?'Claude did not answer in time. Try again.':'';
+  else err.textContent=x instanceof TypeError?'No connection to Claude. Check your internet connection.':msgOf(x,'The text could not be written');
+ }finally{genCtl=null;go.disabled=false;stat.textContent='';showGen()}
 };
 
 /* ═══ Words: hover, click, right-click ══════════════════════ */
@@ -1062,7 +1216,7 @@ const typing=e=>{const t=e.target;return t.isContentEditable||/^(input|textarea|
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'){
   cm.style.display='none';tp.style.display='none';sp.style.display='none';pops.closeAll();
-  $('#urlBar').classList.remove('o');$('#pasteBar').classList.remove('o');
+  $('#urlBar').classList.remove('o');$('#pasteBar').classList.remove('o');if(!genCtl)$('#genBar').classList.remove('o');
   if(tc.classList.contains('o'))closeTc();
   return;
  }
@@ -1098,7 +1252,7 @@ count();renderV();welcome();
   else{
    const r=await idb(false);
    if(r&&r.blob)await openFile(r.blob,r.name,true);
-   else if(r&&r.html)await openPasted(r.html,r.name,true);
+   else if(r&&r.html)await openPasted(r.html,r.name,true,r.title);
   }
  }catch(e){
   console.warn('Could not reopen the last item',e);
