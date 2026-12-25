@@ -4,9 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hebrew Typing Trainer</title>
+<script>
+/* Theme: the saved choice, else the device setting. Runs before the page is drawn, so the wrong colours never flash. */
+(() => {
+  let t = null;
+  try { t = localStorage.getItem('hebrew-typing-trainer.theme.v1'); } catch (_) { /* storage blocked */ }
+  if (t !== 'dark' && t !== 'light') t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  document.documentElement.dataset.theme = t;
+})();
+</script>
 <style>
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --bg: #f4f5f7; --panel: #ffffff; --panel-2: #f3f4f7; --text: #1b1e23; --muted: #9aa1ab; --subtle: #5b626d; --border: #d5d9e0;
   --accent: #2f5bd3; --accent-text: #ffffff; --ring: rgba(47, 91, 211, .28);
   --hl-bg: #ffe14d; --hl-text: #111111; --hl-border: #d4b100;
@@ -20,19 +29,18 @@
   --st-good: #0ca30c; --st-warn: #fab219; --st-crit: #d03b3b;
   --heat-good: #dcf3dc; --heat-warn: #fff0c9; --heat-bad: #f9dada;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #15171b; --panel: #1f2228; --panel-2: #191c21; --text: #e8eaee; --muted: #6d7480; --subtle: #a3a9b3; --border: #353a43;
-    --accent: #7d9cff; --accent-text: #0b1020; --ring: rgba(125, 156, 255, .35);
-    --hl-bg: #ffd60a; --hl-text: #111111; --hl-border: #b39500;
-    --bad: #ff5c6c; --bad-bg: rgba(255, 92, 108, .16); --bad-sel: rgba(255, 92, 108, .32);
-    --key-bg: #2a2e36; --key-text: #e8eaee; --key-sub: #8d95a1; --key-border: #3b414c;
-    --key-ok: #2f9e5b; --key-bad: #e0384a; --key-neutral: #5a78c8;
-    --ok-bg: #17301f; --ok-border: #2f6b43; --ok-text: #b6efc8;
-    --warn-bg: #3a3115; --warn-border: #6b5a22; --warn-text: #f5e2a6;
-    --series-1: #3987e5; --series-2: #d95926; --grid: #30343c;
-    --heat-good: #183a1c; --heat-warn: #3e3212; --heat-bad: #451e1f;
-  }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #15171b; --panel: #1f2228; --panel-2: #191c21; --text: #e8eaee; --muted: #6d7480; --subtle: #a3a9b3; --border: #353a43;
+  --accent: #7d9cff; --accent-text: #0b1020; --ring: rgba(125, 156, 255, .35);
+  --hl-bg: #ffd60a; --hl-text: #111111; --hl-border: #b39500;
+  --bad: #ff5c6c; --bad-bg: rgba(255, 92, 108, .16); --bad-sel: rgba(255, 92, 108, .32);
+  --key-bg: #2a2e36; --key-text: #e8eaee; --key-sub: #8d95a1; --key-border: #3b414c;
+  --key-ok: #2f9e5b; --key-bad: #e0384a; --key-neutral: #5a78c8;
+  --ok-bg: #17301f; --ok-border: #2f6b43; --ok-text: #b6efc8;
+  --warn-bg: #3a3115; --warn-border: #6b5a22; --warn-text: #f5e2a6;
+  --series-1: #3987e5; --series-2: #d95926; --grid: #30343c;
+  --heat-good: #183a1c; --heat-warn: #3e3212; --heat-bad: #451e1f;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -62,7 +70,7 @@ h2 { font-size: 15px; margin: 0 0 10px; font-weight: 650; color: var(--subtle); 
 
 .field {
   position: relative; display: block; width: 100%;
-  min-height: calc(var(--fs-big) * 1.35 * 2 + 26px); max-height: 38vh; overflow-y: auto;
+  min-height: calc(var(--fs-big) * 1.35 * 2 + 26px); max-height: 38cqh; overflow-y: auto;
   padding: 12px 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel);
   font-family: "Segoe UI", "Noto Sans Hebrew", Arial, sans-serif;
   font-size: var(--fs); line-height: calc(var(--fs-big) * 1.35);
@@ -117,23 +125,23 @@ h2 { font-size: 15px; margin: 0 0 10px; font-weight: 650; color: var(--subtle); 
 .kb { display: flex; flex-direction: column; gap: 5px; user-select: none; direction: ltr; }
 .kb-row { display: grid; gap: 5px; }
 .key {
-  position: relative; height: clamp(36px, 5vw, 54px);
+  position: relative; height: clamp(36px, 5cqw, 54px);
   display: flex; align-items: center; justify-content: center;
   border: 1px solid var(--key-border); border-bottom-width: 2px; border-radius: 7px;
   background: var(--key-bg); color: var(--key-text);
-  font-family: "Segoe UI", "Noto Sans Hebrew", Arial, sans-serif; font-size: clamp(14px, 2.3vw, 23px);
+  font-family: "Segoe UI", "Noto Sans Hebrew", Arial, sans-serif; font-size: clamp(14px, 2.3cqw, 23px);
   transition: background-color .15s, color .15s, border-color .15s;
 }
-.key.special { font-size: clamp(9px, 1.25vw, 12.5px); color: var(--key-sub); }
+.key.special { font-size: clamp(9px, 1.25cqw, 12.5px); color: var(--key-sub); }
 .key .s { display: none; }
 .kb.shifted .key .n { display: none; }
 .kb.shifted .key .s { display: inline; }
-.key .lat { position: absolute; top: 2px; left: 5px; font-size: clamp(8px, 1.1vw, 11.5px); color: var(--key-sub); }
+.key .lat { position: absolute; top: 2px; left: 5px; font-size: clamp(8px, 1.1cqw, 11.5px); color: var(--key-sub); }
 .kb.heat .key.h-good { background: var(--heat-good); border-color: var(--st-good); }
 .kb.heat .key.h-warn { background: var(--heat-warn); border-color: var(--st-warn); }
 .kb.heat .key.h-bad { background: var(--heat-bad); border-color: var(--st-crit); }
 .kb.heat .key.h-none { border-style: dashed; }
-.key .pct { position: absolute; top: 1px; right: 4px; font-size: clamp(8px, 0.9vw, 10.5px); font-weight: 700; line-height: 1.1; color: var(--key-text); }
+.key .pct { position: absolute; top: 1px; right: 4px; font-size: clamp(8px, 0.9cqw, 10.5px); font-weight: 700; line-height: 1.1; color: var(--key-text); }
 .key.next { background: var(--hl-bg); border-color: var(--hl-border); color: var(--hl-text); font-weight: 700; box-shadow: 0 0 0 2px var(--hl-bg); }
 .key.next .lat, .key.next.special { color: var(--hl-text); }
 .key.ok { background: var(--key-ok); border-color: var(--key-ok); color: #fff; }
@@ -169,7 +177,7 @@ h2 { font-size: 15px; margin: 0 0 10px; font-weight: 650; color: var(--subtle); 
 .foot { margin: 8px 0 0; font-size: 12.5px; color: var(--subtle); }
 .stat .v.bad-num { color: var(--bad); }
 .missed-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0 0 12px; }
-@media (max-width: 720px) { .missed-wrap { grid-template-columns: 1fr; } }
+@container (max-width: 720px) { .missed-wrap { grid-template-columns: 1fr; } }
 .missed { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; min-width: 0; }
 .missed h3 { font-size: 13px; font-weight: 650; color: var(--subtle); margin: 0 0 8px; text-transform: uppercase; letter-spacing: .04em; }
 .sess-count { text-transform: none; font-weight: 400; letter-spacing: 0; }
@@ -214,8 +222,8 @@ h2 { font-size: 15px; margin: 0 0 10px; font-weight: 650; color: var(--subtle); 
 .card-note { font-size: 13px; color: var(--subtle); margin-top: 4px; }
 .pg-top { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 12px; }
 .pg-top .card { margin: 0 0 12px; }
-@media (max-width: 860px) { .pg-top { grid-template-columns: 1fr 1fr; } }
-@media (max-width: 520px) { .pg-top { grid-template-columns: 1fr; } }
+@container (max-width: 860px) { .pg-top { grid-template-columns: 1fr 1fr; } }
+@container (max-width: 520px) { .pg-top { grid-template-columns: 1fr; } }
 .score-line { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
 .score-num { font-size: 44px; font-weight: 750; line-height: 1; font-variant-numeric: tabular-nums; }
 .score-of { color: var(--subtle); font-size: 15px; }
@@ -232,9 +240,9 @@ h2 { font-size: 15px; margin: 0 0 10px; font-weight: 650; color: var(--subtle); 
 .kv-row li { flex-direction: column; gap: 0; }
 .kv-row .kv-k { min-width: 0; }
 .pg-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-@media (max-width: 720px) { .pg-two { grid-template-columns: 1fr; } }
+@container (max-width: 720px) { .pg-two { grid-template-columns: 1fr; } }
 .charts { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-@media (max-width: 760px) { .charts { grid-template-columns: 1fr; } }
+@container (max-width: 760px) { .charts { grid-template-columns: 1fr; } }
 .chart-card { margin: 0 0 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px 6px; min-width: 0; }
 .chart-card figcaption { font-size: 12.5px; color: var(--subtle); font-weight: 600; margin: 0 0 4px; }
 .chart { width: 100%; min-height: 60px; }
@@ -264,7 +272,7 @@ h2 { font-size: 15px; margin: 0 0 10px; font-weight: 650; color: var(--subtle); 
 
 /* translation tooltip above a completed word */
 .word-tip { position: fixed; z-index: 20; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 1px;
-  max-width: min(360px, calc(100vw - 16px)); padding: 7px 14px; border-radius: 10px; text-align: center;
+  max-width: min(360px, calc(100cqw - 16px)); padding: 7px 14px; border-radius: 10px; text-align: center;
   background: var(--text); color: var(--bg); box-shadow: 0 8px 24px rgba(0, 0, 0, .28); animation: tip-in .15s ease-out; }
 .word-tip::after { content: ''; position: absolute; left: var(--arrow-x, 50%); bottom: -6px; width: 12px; height: 12px;
   transform: translateX(-50%) rotate(45deg); background: var(--text); }
@@ -279,12 +287,12 @@ h2 { font-size: 15px; margin: 0 0 10px; font-weight: 650; color: var(--subtle); 
 
 /* Settings dialog */
 dialog {
-  border: 0; border-radius: 14px; padding: 0; width: min(660px, calc(100vw - 32px));
+  border: 0; border-radius: 14px; padding: 0; width: min(660px, calc(100cqw - 32px));
   background: var(--panel); color: var(--text); box-shadow: 0 20px 60px rgba(0, 0, 0, .35);
 }
 dialog::backdrop { background: rgba(0, 0, 0, .45); }
 dialog:focus, dialog:focus-visible { outline: none; }
-.dlg { padding: 20px 22px; max-height: calc(100vh - 48px); overflow: auto; }
+.dlg { padding: 20px 22px; max-height: calc(100cqh - 48px); overflow: auto; }
 .dlg h2 { font-size: 20px; color: var(--text); text-transform: none; letter-spacing: 0; margin-bottom: 14px; }
 fieldset { border: 1px solid var(--border); border-radius: 10px; margin: 0 0 14px; padding: 8px 14px 12px; }
 legend { font-weight: 650; padding: 0 6px; }
@@ -301,13 +309,14 @@ output { min-width: 4.5em; font-variant-numeric: tabular-nums; color: var(--subt
 .dlg-actions { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 
 /* ================= app layout: one screen, no page scroll ================= */
-:root { --veil: rgba(244, 245, 247, .84); --key-h: clamp(26px, 5vh, 54px); }
-@media (prefers-color-scheme: dark) { :root { --veil: rgba(21, 23, 27, .84); } }
-html, body { height: 100%; }
-body { overflow: hidden; }
+:root { --veil: rgba(244, 245, 247, .84); --key-h: clamp(26px, 5cqh, 54px); }
+:root[data-theme="dark"] { --veil: rgba(21, 23, 27, .84); }
+html { height: 100%; overflow: hidden; background: var(--bg); }
+/* The body is the size container: cqw/cqh and @container rules measure the app area, not the screen. */
+body { width: 100%; height: 100vh; height: 100dvh; overflow: hidden; container-type: size; }
 .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
 .ico { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.app { height: 100vh; height: 100dvh; max-width: 1280px; margin: 0 auto; padding: 0 16px; display: flex; flex-direction: column; }
+.app { height: 100%; max-width: 1320px; margin: 0 auto; padding: 0 16px; display: flex; flex-direction: column; }
 
 /* top bar */
 .topbar { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding: 10px 0; border-bottom: 1px solid var(--border); }
@@ -315,14 +324,14 @@ body { overflow: hidden; }
 .brand .ico { width: 22px; height: 22px; color: var(--accent); }
 .mode-seg .seg-btn { padding: 6px 12px; font-size: 14px; }
 .mode-seg .short { display: none; }
-@media (max-width: 1220px) { .mode-seg .long { display: none; } .mode-seg .short { display: inline; } }
+@container (max-width: 1319px) { .mode-seg .long { display: none; } .mode-seg .short { display: inline; } }
 .tabs { display: flex; gap: 2px; margin-left: auto; }
 .tab { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 14px; font-weight: 600; color: var(--subtle);
   background: transparent; border: 0; border-bottom: 2px solid transparent; padding: 6px 10px; cursor: pointer; }
 .tab:hover { color: var(--text); }
 .tab[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
 .tab:focus-visible { outline: 3px solid var(--ring); outline-offset: 1px; border-radius: 6px; }
-@media (max-width: 760px) { .tab span { display: none; } }
+@container (max-width: 760px) { .tab span { display: none; } }
 .hide-stats #tab-stats, .hide-progress #tab-progress, .hide-progress #tab-badges { display: none; }
 
 /* icon buttons */
@@ -381,7 +390,7 @@ body { overflow: hidden; }
 .big-play:focus-visible { outline: 3px solid var(--ring); outline-offset: 3px; }
 .done-card { width: min(620px, 100%); }
 .done-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
-@media (max-width: 560px) { .done-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@container (max-width: 560px) { .done-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .done-stats .ds { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 8px 6px; display: flex; flex-direction: column; }
 .done-stats .ds b { font-size: 22px; font-variant-numeric: tabular-nums; }
 .done-stats .ds span { font-size: 12.5px; color: var(--subtle); }
@@ -391,7 +400,7 @@ body { overflow: hidden; }
 .done-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 
 /* toasts */
-.toasts { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 30; width: min(680px, calc(100vw - 32px));
+.toasts { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 30; width: min(680px, calc(100cqw - 32px));
   display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
 .toast { pointer-events: auto; display: flex; align-items: flex-start; gap: 10px; max-width: 100%; padding: 9px 14px; border-radius: 10px;
   font-size: 14px; box-shadow: 0 8px 26px rgba(0, 0, 0, .22); }
@@ -402,20 +411,72 @@ body { overflow: hidden; }
 .toast.sticky span { flex: 1; }
 
 /* statistics / progress / badges views */
-#view-stats .missed-list { max-height: 34vh; }
-.pg-top { grid-template-columns: 1.4fr 1fr 1fr 1fr; }
+#view-stats .missed-list { max-height: 34cqh; }
 .pg-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-@media (max-width: 860px) { .pg-three { grid-template-columns: 1fr; } }
+@container (max-width: 860px) { .pg-three { grid-template-columns: 1fr; } }
 .pg-three .kv-k { min-width: 0; flex: 1; }
 .chart-card { margin-bottom: 12px; }
 #view-badges .badges { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
 #view-badges .bdg { padding: 12px 14px; }
 #view-badges .b-icon { font-size: 32px; }
+
+/* ================= landscape ================= */
+.top-btns { display: flex; gap: 8px; }
+#themeBtn .ico { width: 21px; height: 21px; }
+/* the button is only useful on a touch screen held upright, or to switch back */
+#landBtn { display: none; }
+@media (orientation: portrait) and (any-pointer: coarse) { #landBtn { display: inline-flex; } }
+.landscape-on #landBtn { display: inline-flex; border-color: var(--accent); color: var(--accent); }
+
+/* Content turned by 90 degrees, for browsers that do not let a page turn the screen (iPhone) */
+.turned body { position: fixed; left: 0; top: 0; width: 100vh; width: 100dvh; height: 100vw; height: 100dvw;
+  transform-origin: 0 0; transform: rotate(90deg) translateY(-100%); }
+.turned dialog { position: fixed; inset: 50% auto auto 50%; margin: 0; max-width: none; max-height: none;
+  transform: translate(-50%, -50%) rotate(90deg); }
+
+/* Low and wide (a phone on its side): the two texts side by side, everything tighter */
+@container (max-height: 500px) and (min-width: 540px) {
+  .app { --key-h: clamp(20px, 6.6cqh, 32px); --fs: min(var(--fs-user), 24px); --fs-big: calc(var(--fs) * 1.4); }
+  .topbar { flex-wrap: nowrap; padding: 4px 0; gap: 8px; }
+  .brand span, .tab span { display: none; }
+  .mode-seg { flex-wrap: nowrap; }
+  .mode-seg .seg-btn { padding: 4px 10px; font-size: 13px; white-space: nowrap; }
+  .topbar .icon-btn { width: 32px; height: 32px; }
+  .view { padding: 6px 0 8px; }
+  .view.practice:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto minmax(0, 1fr) auto auto; gap: 3px 12px; padding: 3px 0 5px; }
+  .practice > .field-head { grid-row: 1; min-height: 26px; }
+  .practice > .field { grid-row: 2; min-height: 48px; margin: 0; padding: 2px 12px; }
+  .practice > .field.empty::before { top: 2px; }
+  .practice > .kb-wrap { grid-row: 3; grid-column: 1 / -1; margin-top: 3px; }
+  .practice > .controls { grid-row: 4; grid-column: 1 / -1; margin-top: 2px; flex-wrap: nowrap; }
+  .kb, .kb-row { gap: 3px; }
+  .key { font-size: clamp(12px, 4.4cqh, 18px); }
+  .key .lat { top: 0; left: 4px; font-size: 8px; }
+  .heat-legend { margin-top: 3px; font-size: 11px; gap: 2px 12px; }
+  .heat-legend .sw { width: 11px; height: 11px; }
+  .icon-btn.round { width: 32px; height: 32px; }
+  .icon-btn.small { width: 26px; height: 26px; }
+  .live-timer .timer-value { font-size: 18px; }
+  .live { gap: 12px; font-size: 13px; flex-wrap: nowrap; white-space: nowrap; }
+  .ctl-group { flex-wrap: nowrap; gap: 8px; }
+  .chip-btn { padding: 4px 10px; font-size: 12.5px; white-space: nowrap; }
+  .overlay { padding: 6px; }
+  .overlay-card { padding: 10px 20px; }
+  .big-play { width: 56px; height: 56px; }
+  .done-stats { grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 8px 0; }
+  .dlg { max-height: calc(100cqh - 20px); padding: 14px 18px; }
+}
+@container (max-height: 500px) and (min-width: 540px) and (max-width: 640px) {
+  .controls .chip-btn span { display: none; }
+}
 </style>
 </head>
 <body>
 <svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
   <symbol id="i-settings" viewBox="0 0 24 24"><path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3h.393a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z"/></symbol>
+  <symbol id="i-landscape" viewBox="0 0 24 24"><rect x="2" y="11" width="20" height="10" rx="2"/><path d="M5 7a6.5 6.5 0 0 1 10.5 -2.5"/><path d="M16 1v4h-4"/></symbol>
   <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4v16l13 -8z"/></symbol>
@@ -443,7 +504,11 @@ body { overflow: hidden; }
       <button type="button" class="tab" role="tab" id="tab-progress" data-tab="progress" aria-controls="view-progress"><svg class="ico" aria-hidden="true"><use href="#i-trend"/></svg><span>Progress</span></button>
       <button type="button" class="tab" role="tab" id="tab-badges" data-tab="badges" aria-controls="view-badges"><svg class="ico" aria-hidden="true"><use href="#i-award"/></svg><span>Badges</span></button>
     </nav>
-    <button type="button" id="settingsBtn" class="icon-btn" title="Settings" aria-label="Settings"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg></button>
+    <div class="top-btns">
+      <button type="button" id="landBtn" class="icon-btn" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-landscape"/></svg></button>
+      <button type="button" id="themeBtn" class="icon-btn"><svg class="ico" aria-hidden="true"><use id="themeIcon" href="#i-moon"/></svg></button>
+      <button type="button" id="settingsBtn" class="icon-btn" title="Settings" aria-label="Settings"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg></button>
+    </div>
   </header>
 
   <main class="views">
@@ -636,6 +701,13 @@ body { overflow: hidden; }
 
     <fieldset>
       <legend>Display</legend>
+      <label class="row col">Theme
+        <select id="themeSelect">
+          <option value="system">Follow the device setting</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
+      </label>
       <label class="chk"><input type="checkbox" data-setting="hideKeyboard"> Hide Hebrew keyboard</label>
       <label class="chk"><input type="checkbox" data-setting="highlightNext"> Highlight the next letter to type in &ldquo;Original Hebrew Text&rdquo;</label>
       <label class="chk"><input type="checkbox" data-setting="highlightNextKey"> Highlight the key for the next letter on the Hebrew keyboard</label>
@@ -787,6 +859,91 @@ function saveSettings() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(settings.remember ? settings : { remember: false })); } catch (_) { /* ignore */ }
 }
 let settings = loadSettings();
+
+/* ================= theme: dark / light ================= */
+const THEME_KEY = 'hebrew-typing-trainer.theme.v1';        // also read by the small script in <head>
+const darkMq = window.matchMedia('(prefers-color-scheme: dark)');
+let themeChoice = 'system';                                 // 'system' until a theme is picked on this device
+try { const t = localStorage.getItem(THEME_KEY); if (t === 'dark' || t === 'light') themeChoice = t; } catch (_) { /* storage blocked */ }
+const isDark = () => (themeChoice === 'system' ? darkMq.matches : themeChoice === 'dark');
+function showTheme() {
+  const dark = isDark(), label = dark ? 'Switch to light mode' : 'Switch to dark mode';
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  $('themeIcon').setAttribute('href', dark ? '#i-sun' : '#i-moon');
+  $('themeBtn').title = label;
+  $('themeBtn').setAttribute('aria-label', label);
+  $('themeSelect').value = themeChoice;
+}
+function setTheme(choice) {
+  themeChoice = choice;
+  try {
+    if (choice === 'system') localStorage.removeItem(THEME_KEY); else localStorage.setItem(THEME_KEY, choice);
+  } catch (_) { /* storage blocked: applies until the page is closed */ }
+  showTheme();
+}
+$('themeBtn').addEventListener('click', () => setTheme(isDark() ? 'light' : 'dark'));
+$('themeSelect').addEventListener('change', e => setTheme(e.target.value));
+darkMq.addEventListener('change', showTheme);
+showTheme();
+
+/* ================= landscape =================
+   The button first asks the browser to turn the screen (Android: needs full screen). Where that is not possible
+   (iPhone), the page content itself is turned by 90 degrees with the CSS class "turned". */
+const portraitMq = window.matchMedia('(orientation: portrait)');
+let landscape = '';                                         // '' = off, 'screen' = screen locked, 'turned' = content turned
+let ownFullscreen = false;
+function setLandscape(mode) {
+  landscape = mode;
+  const c = document.documentElement.classList, label = mode ? 'Switch back from landscape' : 'Switch to landscape';
+  c.toggle('turned', mode === 'turned');
+  c.toggle('landscape-on', !!mode);
+  $('landBtn').title = label;
+  $('landBtn').setAttribute('aria-label', label);
+  $('landBtn').setAttribute('aria-pressed', mode ? 'true' : 'false');
+}
+async function leaveFullscreen() {
+  const own = ownFullscreen;
+  ownFullscreen = false;
+  if (own && document.fullscreenElement) await document.exitFullscreen().catch(() => {});
+}
+async function lockScreenLandscape() {
+  const so = window.screen.orientation, root = document.documentElement;
+  if (!so || !so.lock || !root.requestFullscreen) return false;
+  try {
+    if (!document.fullscreenElement) { await root.requestFullscreen({ navigationUI: 'hide' }); ownFullscreen = true; }
+    await so.lock('landscape');
+    return true;
+  } catch (_) { await leaveFullscreen(); return false; }
+}
+let landBusy = false;
+$('landBtn').addEventListener('click', async () => {
+  if (landBusy) return;
+  landBusy = true;
+  try {
+    if (landscape) {
+      if (landscape === 'screen') { try { window.screen.orientation.unlock(); } catch (_) { /* ignore */ } await leaveFullscreen(); }
+      setLandscape('');
+    } else setLandscape(await lockScreenLandscape() ? 'screen' : 'turned');
+  } finally { landBusy = false; }
+});
+document.addEventListener('fullscreenchange', () => {       // left full screen with the back gesture
+  if (!document.fullscreenElement && landscape === 'screen') { ownFullscreen = false; setLandscape(''); }
+});
+portraitMq.addEventListener('change', () => { if (!portraitMq.matches && landscape === 'turned') setLandscape(''); });   // the device itself was turned
+setLandscape('');
+/* keep the cursor in the typing field when one of the two buttons is pressed */
+for (const id of ['landBtn', 'themeBtn']) $(id).addEventListener('mousedown', e => e.preventDefault());
+
+/* Positions in app coordinates: the same as screen coordinates unless the content is turned. */
+function appPoint(x, y) {
+  return landscape === 'turned' ? { x: y, y: document.body.getBoundingClientRect().right - x } : { x, y };
+}
+function appRect(el) {
+  const r = el.getBoundingClientRect();
+  if (landscape !== 'turned') return r;
+  const a = appPoint(r.right, r.top), b = appPoint(r.left, r.bottom);
+  return { left: a.x, top: a.y, right: b.x, bottom: b.y, width: b.x - a.x, height: b.y - a.y };
+}
 
 /* ================= Hebrew data ================= */
 const HEB_RE = /[א-תװ-ײ]/;
@@ -2026,14 +2183,14 @@ function displayTip(w, parts, waiting) {
 function placeWordTip() {
   const wd = state.words[wordTipWord];
   if (!wd || !origSpans[wd.start] || !origSpans[wd.end - 1]) return false;
-  const a = origSpans[wd.start].getBoundingClientRect(), b = origSpans[wd.end - 1].getBoundingClientRect();
-  const box = origEl.getBoundingClientRect();
+  const a = appRect(origSpans[wd.start]), b = appRect(origSpans[wd.end - 1]);
+  const box = appRect(origEl);
   const r = Math.abs(a.top - b.top) < 4
     ? { left: Math.min(a.left, b.left), right: Math.max(a.right, b.right), top: Math.min(a.top, b.top), bottom: Math.max(a.bottom, b.bottom) }
     : a;                                         // a word broken over two lines: point at its first letter
   if (r.bottom < box.top || r.top > box.bottom) return false;
   const tw = wordTip.offsetWidth, th = wordTip.offsetHeight, mid = (r.left + r.right) / 2;
-  const x = clamp(mid - tw / 2, 8, Math.max(8, document.documentElement.clientWidth - tw - 8));
+  const x = clamp(mid - tw / 2, 8, Math.max(8, document.body.clientWidth - tw - 8));
   let y = r.top - th - 10, below = false;
   if (y < 4) { y = r.bottom + 10; below = true; }
   wordTip.classList.toggle('below', below);
@@ -2352,7 +2509,7 @@ function drawChart(box, vals, o) {
   box.append(svg);
   box._geo = { x, y, n, vals, cross, dot, svg, W, m };
   hit.addEventListener('pointermove', ev => {
-    const rect = svg.getBoundingClientRect(), px = (ev.clientX - rect.left) * (W / rect.width);
+    const rect = appRect(svg), px = (appPoint(ev.clientX, ev.clientY).x - rect.left) * (W / rect.width);
     const i = n === 1 ? 0 : clamp(Math.round((px - m.l) / ((W - m.l - m.r) / (n - 1))), 0, n - 1);
     showHover(i, ev);
   });
@@ -2366,15 +2523,15 @@ function showHover(i, ev) {
     if (v == null) g.dot.setAttribute('visibility', 'hidden');
     else { g.dot.setAttribute('cx', g.x(i)); g.dot.setAttribute('cy', g.y(v)); g.dot.setAttribute('visibility', 'visible'); }
   }
-  const d = chartData[i], tip = $('chartTip'), wrap = $('chartsWrap').getBoundingClientRect();
+  const d = chartData[i], tip = $('chartTip'), wrap = appRect($('chartsWrap')), pt = appPoint(ev.clientX, ev.clientY);
   tip.replaceChildren(
     mk('strong', null, `${Math.round(d.acc)}% accuracy`), mk('br'),
     mk('strong', null, d.lpm == null ? 'speed not measured' : `${Math.round(d.lpm)} letters/min`), mk('br'),
     document.createTextNode(`Session ${d.no} · ${fmtDateTime(tsOf(d.p))} · ${num(d.p.k)} letters${d.p.done ? ' · completed' : ''}`));
   tip.hidden = false;
-  const left = clamp(ev.clientX - wrap.left + 14, 0, Math.max(0, wrap.width - tip.offsetWidth));
+  const left = clamp(pt.x - wrap.left + 14, 0, Math.max(0, wrap.width - tip.offsetWidth));
   tip.style.left = left + 'px';
-  tip.style.top = Math.max(0, ev.clientY - wrap.top - tip.offsetHeight - 12) + 'px';
+  tip.style.top = Math.max(0, pt.y - wrap.top - tip.offsetHeight - 12) + 'px';
 }
 function hideHover() {
   for (const box of [$('chartAcc'), $('chartSpd')]) {
@@ -3199,11 +3356,11 @@ const Hands = (() => {
 
   function layout() {
     ready = false;
-    const sr = stage.getBoundingClientRect();
+    const sr = appRect(stage);
     if (sr.width < 40 || sr.height < 40) return;
     kc.clear();
     for (const [code, els] of keyEls) {
-      const r = els[0].getBoundingClientRect();
+      const r = appRect(els[0]);
       kc.set(code, { x: r.left - sr.left + r.width / 2, y: r.top - sr.top + r.height / 2, w: r.width, h: r.height });
     }
     const A = kc.get('KeyA'), S = kc.get('KeyS'), Q = kc.get('KeyQ'), SP = kc.get('Space');
@@ -3387,6 +3544,16 @@ $('resumeBig').addEventListener('click', () => togglePause());
 document.addEventListener('keyup', e => { if (e.key === 'Shift') kbEl.classList.remove('shifted'); });
 window.addEventListener('blur', () => kbEl.classList.remove('shifted'));
 
+/* the charts are drawn for a fixed width, and the tooltip for a fixed place: redo them when the app area changes */
+let areaWidth = 0;
+if (window.ResizeObserver) new ResizeObserver(() => {
+  const w = document.body.clientWidth;
+  if (w === areaWidth) return;
+  areaWidth = w;
+  hideWordTip(); hideHover();
+  if (currentTab === 'progress') renderProgress({ silent: true });
+}).observe(document.body);
+
 /* ================= buttons ================= */
 function doRestart() {
   if (currentTab !== 'practice') showTab('practice');
@@ -3427,6 +3594,7 @@ function applySettings(key) {
   if (key && /^hide/.test(key) && !tabAllowed(currentTab)) showTab('practice');
   const root = document.documentElement.style;
   root.setProperty('--fs', settings.fontSize + 'px');
+  root.setProperty('--fs-user', settings.fontSize + 'px');
   root.setProperty('--fs-big', Math.round(settings.fontSize * 1.4) + 'px');
   if (!key || key === 'inputMode' || key === 'keyLabels') renderKeyboard();
   updateKeyHint();
@@ -3455,6 +3623,7 @@ dlg.addEventListener('change', onSettingInput);
 $('settingsBtn').addEventListener('click', () => { Speech.stopAll(); syncSettingsUI(); dlg.showModal(); });
 $('resetSettingsBtn').addEventListener('click', () => {
   settings = { ...DEFAULTS };
+  setTheme('system');
   syncSettingsUI(); applySettings(); saveSettings();
   hint('Settings reset to defaults.');
 });

@@ -1,7 +1,7 @@
 This is a handoff from an earlier chat. Check it against the files in this folder, then confirm the next step with me before changing anything.
 
 ## GOAL
-Continue developing **Hebrew Typing Trainer**: one self-contained HTML file (`hebrew-typing-trainer.html`, no build, no libraries, opens by double-click in Edge/Chrome, works from file://). UI is English, theme follows system light/dark. The app was started in earlier chats with another Claude instance. The full spec is in `hebrew-typing-trainer-HANDOVER_md.docx` (sections 1-16: layout, typing rules, input modes, keyboard, speech, Auto Suggest, sessions/storage, progress/badges, translation tooltip, settings, implementation notes).
+Continue developing **Hebrew Typing Trainer**: one self-contained HTML file (`hebrew-typing-trainer.html`, no build, no libraries, opens by double-click in Edge/Chrome, works from file://). UI is English, theme follows system light/dark until one is picked (see "Theme and landscape"). The app was started in earlier chats with another Claude instance. The full spec is in `hebrew-typing-trainer-HANDOVER_md.docx` (sections 1-16: layout, typing rules, input modes, keyboard, speech, Auto Suggest, sessions/storage, progress/badges, translation tooltip, settings, implementation notes).
 
 ## DECISIONS (and why)
 Latest feature added in this chat: **see-through hands overlay on the on-screen keyboard**. Choices I picked from multiple-choice questions:
@@ -55,6 +55,14 @@ Hands overlay implementation (all in `hebrew-typing-trainer.html`):
   - `[hidden] { display: none !important; }` is required.
   - Testing approach that worked: headless browser loading the real file:// page with synthetic key events, screenshots, no localStorage overwrite on unload.
   - Playwright gotcha: keyboard events must go to the typed field (`#typed`) after pasting text into `#orig`.
+
+### Theme and landscape (December 2026)
+- Theme: `#themeBtn` in the top bar and `#themeSelect` in Settings → Display. Saved in localStorage `hebrew-typing-trainer.theme.v1` (absent = follow the device), independent of "Remember settings". A small script in `<head>` sets `data-theme` on `<html>` before drawing; the dark colours exist once, under `:root[data-theme="dark"]`.
+- Landscape layout: the `@container (max-height: 500px) and (min-width: 540px)` block at the end of the CSS (texts side by side, compact keyboard).
+- `<body>` is a size container: use `cqw`/`cqh` and `@container`, not `vw`/`vh` and `@media (max-width)`, or the sizes are wrong when the content is turned.
+- `#landBtn` (touch screens held upright only) tries full screen + `screen.orientation.lock` first, and otherwise turns the content with the class `turned`. Not remembered after a reload.
+- For element positions use `appRect()` / `appPoint()`, not `getBoundingClientRect()` / `clientX` directly.
+- Tested in headless Chromium only, not on a real iPhone or Android phone.
 
 ## FILES IN THE PROJECT FOLDER
 - `hebrew-typing-trainer.html`: the app, latest version including the hands overlay (this is the file to continue from).
