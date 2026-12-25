@@ -97,6 +97,9 @@ header{flex:none;background:var(--paper);border-bottom:1px solid var(--line);pos
 .state ul{display:inline-block;text-align:left;margin:20px 0 0;padding:0;list-style:none}
 .state li{margin:5px 0}
 .state li em{font-style:normal;color:var(--ink);font-weight:600}
+.hl{display:flex;align-items:center;gap:14px;border-bottom:1px solid var(--line);padding:10px 0}
+.hl p{flex:1;margin:0}
+.hl button,.hlback{direction:ltr;min-height:44px;font:15px Assistant,sans-serif}
 .err{direction:ltr;text-align:left;max-width:560px;margin:8vh auto;background:var(--paper);border:1px solid var(--line);
  border-left:4px solid var(--warn);border-radius:var(--r);padding:20px 22px}
 .err h2{margin:0 0 6px;font:600 18px Assistant,sans-serif}
@@ -294,7 +297,7 @@ let zip=null,pdf=null,urlDoc=null,pcache={},spine=[],imgs={},toc=[],bookName='',
 let fs=+ls.get('hfs')||24, rate=+ls.get('hrate')||0.8;
 const rv={},tc_={};
 
-function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',3000)}
+function toast(m,ms=3000){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',ms)}
 
 /* ═══ Theme, text size, speech speed ════════════════════════ */
 function applyTheme(v){const r=document.documentElement;v==='system'?r.removeAttribute('data-theme'):r.dataset.theme=v;ls.set('ht',v);
@@ -475,31 +478,94 @@ function cleanHtml(html){
  d.querySelectorAll('p,div').forEach(n=>{if(!n.textContent.trim()&&!n.querySelector('img,table,hr'))n.remove()});
  return d.body.innerHTML;
 }
-async function openUrl(u,fromStore){
+/* Each service is tried in turn: any of them can refuse a site or a device for a while */
+const PAGE_SERVICES=[
+ {host:'r.jina.ai',get:async(u,signal)=>{
+  const r=await fetch('https://r.jina.ai/'+u,{headers:{'X-Return-Format':'html'},signal});
+  if(!r.ok)throw new Error('answer '+r.status);
+  return r.text()}},
+ {host:'microlink.io',get:async(u,signal)=>{
+  const r=await fetch('https://api.microlink.io/?url='+encodeURIComponent(u)+'&meta=false&data.html.selector=html&data.html.type=html',{signal});
+  if(!r.ok)throw new Error('answer '+r.status);
+  const j=await r.json();return(j.data&&j.data.html)||''}}
+];
+async function fetchPage(u){
+ const why=[];
+ for(const s of PAGE_SERVICES){
+  if(why.length)prog.show('Trying another reading service…',true);
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),45000);
+  try{
+   const h=await s.get(u,c.signal);
+   if(/\S/.test(h))return h;
+   why.push(s.host+': empty page');
+  }catch(e){console.warn(s.host,e);why.push(s.host+': '+(c.signal.aborted?'no answer in time':/^answer/.test(e.message)?e.message:'no connection'))}
+  finally{clearTimeout(t)}
+ }
+ throw new Error('The reading services could not fetch that page ('+why.join('; ')+'). Wait a few minutes and try again, or copy the text and use Paste text.');
+}
+/* Front pages have headlines instead of an article, so Readability finds almost nothing in them */
+const escHtml=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function headlines(d,u){
+ const seen=new Set(),out=[],words=t=>t.split(' ').length;
+ for(const a of d.querySelectorAll('a[href]')){
+  if(a.closest('nav,footer'))continue;
+  let x;try{x=new URL(a.getAttribute('href'),u)}catch(e){continue}
+  if(!/^https?:$/.test(x.protocol))continue;
+  x.hash='';if(seen.has(x.href))continue;
+  const c=a.cloneNode(true);c.querySelectorAll('script,style,noscript,svg').forEach(n=>n.remove());
+  const txt=n=>n.textContent.replace(/\s+/g,' ').trim();
+  const parts=[...c.querySelectorAll('*')].filter(n=>!n.children.length).map(txt);
+  const t=parts.find(p=>words(p)>=4)||txt(c);
+  if(words(t)<4||t.length>220||!/[\u05D0-\u05EA]/.test(t)||seen.has(t))continue;
+  seen.add(x.href);seen.add(t);out.push({t,u:x.href});
+  if(out.length>=100)break;
+ }
+ return out;
+}
+function isFrontPage(d,u,hs,articleText){
+ if(hs.length<15)return false;
+ const og=d.querySelector('meta[property="og:type"]');
+ if(og&&/article/i.test(og.getAttribute('content')||''))return false;
+ return new URL(u).pathname==='/'||articleText.length<hs.reduce((n,h)=>n+h.t.length,0)/2;
+}
+let frontPage=null; /* the headlines to go back to from an article */
+async function openHeadline(u){
+ const from=urlDoc&&urlDoc.front?{name:bookName,doc:urlDoc,top:rs.scrollTop}:null;
+ try{await openUrl(u,false,from)}
+ catch(e){console.error(e);toast(msgOf(e,'That article could not be opened'),9000)}
+ finally{prog.hide()}
+}
+async function backToHeadlines(){
+ const b=frontPage;if(!b)return;
+ frontPage=null;urlDoc=b.doc;bookName=b.name;
+ ls.set('lk','url');ls.set('lu',b.name);
+ await startReading(b.name,'Page');rs.scrollTop=b.top;
+}
+async function openUrl(u,fromStore,from){
  u=(u||'').trim();
  if(!/^https?:\/\//i.test(u)){if(/^[^\s\/]+\.[^\s\/]{2,}/.test(u))u='https://'+u;else throw new Error('That is not a full web address.')}
  prog.show('Fetching the page…',true);
- const r=await fetch('https://r.jina.ai/'+u,{headers:{'X-Return-Format':'html'}});
- if(!r.ok)throw new Error('The reading service could not fetch that page (answer '+r.status+').');
- const d=new DOMParser().parseFromString(await r.text(),'text/html');
+ const d=new DOMParser().parseFromString(await fetchPage(u),'text/html');
  const bs=d.createElement('base');bs.href=u;d.head.prepend(bs);
- let title=(d.title||'').trim(),html='';
+ let title=(d.title||'').trim(),html='',text='';
  prog.show('Picking out the article…',true);
  try{
   if(!window.Readability)await loadScript('https://cdn.jsdelivr.net/npm/@mozilla/readability@0.5.0/Readability.js');
-  const a=new Readability(d.cloneNode(true)).parse();if(a&&a.content){html=a.content;title=a.title||title}
+  const a=new Readability(d.cloneNode(true)).parse();if(a&&a.content){html=a.content;text=a.textContent||'';title=a.title||title}
  }catch(e){console.warn('Could not pick out the main article, showing the whole page',e)}
  if(!html)html=d.body?d.body.innerHTML:'';
  html=cleanHtml(html);
+ const hs=headlines(d,u),front=isFrontPage(d,u,hs,text);
+ if(front){title=(d.title||'').trim();html=hs.map(h=>'<div class="hl"><p>'+escHtml(h.t)+'</p><button type="button" data-open="'+escHtml(h.u)+'">Open article</button></div>').join('')}
  if(!/\S/.test(html.replace(/<[^>]*>/g,'')))throw new Error('No text was found on that page.');
  Object.values(imgs).forEach(x=>x&&URL.revokeObjectURL(x));
- zip=null;pdf=null;pcache={};urlDoc={title,html};spine=[0];imgs={};toc=[];kind='url';bookName=u;
+ zip=null;pdf=null;pcache={};urlDoc={title,html,front};frontPage=from||null;spine=[0];imgs={};toc=[];kind='url';bookName=u;
  if(!fromStore){ls.set('lk','url');ls.set('lu',u)}
  await startReading(u,'Page');
 }
 async function openPasted(html,name,fromStore){
  Object.values(imgs).forEach(x=>x&&URL.revokeObjectURL(x));
- zip=null;pdf=null;pcache={};urlDoc={title:'',html};spine=[0];imgs={};toc=[];kind='paste';bookName=name;
+ zip=null;pdf=null;pcache={};urlDoc={title:'',html};frontPage=null;spine=[0];imgs={};toc=[];kind='paste';bookName=name;
  if(!fromStore){idb(true,{name,html}).catch(()=>toast('Could not save the pasted text for next time'));ls.set('lk','paste')}
  await startReading('Pasted text','Page');
 }
@@ -586,6 +652,7 @@ async function buildPdf(i){
 }
 function buildUrl(){
  const sec=document.createElement('section');sec.className='sec';sec.dataset.i=0;
+ if(frontPage){const b=document.createElement('button');b.type='button';b.className='hlback';b.textContent='Back to headlines';b.onclick=backToHeadlines;sec.append(b)}
  if(urlDoc.title&&!urlDoc.html.includes(urlDoc.title)){const h=document.createElement('h2');h.textContent=urlDoc.title;sec.append(h)}
  const c=document.createElement('div');c.innerHTML=urlDoc.html;sec.append(c);
  wrap(sec);markIn(sec);return sec;
@@ -755,6 +822,7 @@ rd.addEventListener('mouseout',e=>{const w=e.target.closest('.w');
 rd.addEventListener('pointerdown',e=>{touch=e.pointerType==='touch'},true);
 rd.addEventListener('click',e=>{
  if(e.target.closest('a'))e.preventDefault();
+ const op=e.target.closest('button[data-open]');if(op&&urlDoc&&urlDoc.front){openHeadline(op.dataset.open);return}
  const w=e.target.closest('.w');if(!w)return;
  rd.querySelectorAll('.sel').forEach(x=>x.classList.remove('sel'));w.classList.add('sel');
  speak(w.textContent);if(touch)tapShow(w);
