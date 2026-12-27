@@ -292,7 +292,15 @@ header{flex:none;background:var(--paper);border-bottom:1px solid var(--line);pos
  #vp{width:auto;height:48%;border-left:0;border-top:1px solid var(--line)}
  #toast{bottom:16px}
 }
-@media(max-width:480px){.ico{display:none}}
+@media(max-width:480px){.ico:not(#synBtn){display:none}}
+@media(max-width:430px){.brand{display:none}.bar{gap:4px}.bar button{padding:10px 7px}#pos{min-width:46px;padding:10px 2px}}
+/* Cloud button: green dot = everything is synced, ring = changes are on their way, red ! = the last sync failed.
+   The three also differ in shape, because small colours are hard to tell apart on e-ink. */
+#synBtn{position:relative}
+#synBtn svg{width:23px;height:23px;margin:-1.5px}
+#synBtn:not([data-sync=off])::after{content:"";position:absolute;right:2px;bottom:4px;box-sizing:border-box;width:11px;height:11px;border-radius:50%;background:#1a9a4b;box-shadow:0 0 0 2px var(--paper)}
+#synBtn[data-sync=busy]::after{background:var(--paper);border:2.5px solid #1a9a4b}
+#synBtn[data-sync=error]::after{content:"!";width:15px;height:15px;right:0;bottom:2px;background:#c62828;color:#fff;font:700 12px/15px Assistant,sans-serif;text-align:center}
 </style></head><body>
 
 <header>
@@ -307,6 +315,7 @@ header{flex:none;background:var(--paper);border-bottom:1px solid var(--line);pos
   </span>
   <button id="vb" title="Vocabulary (v)"><span class="vlab">Vocabulary</span><span class="vico" aria-hidden="true">אב</span> <span id="vn" class="badge">0</span></button>
   <button id="trBtn" title="Train vocabulary (t)">Train <span id="trN" class="badge">0</span></button>
+  <button id="synBtn" class="q ico" data-sync="off" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.657 18c-2.572 0 -4.657 -2.007 -4.657 -4.483c0 -2.475 2.085 -4.482 4.657 -4.482c.393 -1.762 1.794 -3.2 3.675 -3.773c1.88 -.572 3.956 -.193 5.444 1c1.488 1.19 2.162 3.007 1.77 4.769h.99c1.913 0 3.464 1.56 3.464 3.486c0 1.927 -1.551 3.487 -3.465 3.487h-11.878"/></svg></button>
   <button id="oriBtn" class="q ico"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="9" width="16" height="9" rx="1.5"/><path d="M4 6a6 6 0 0 1 9-3.2M13.4 .8v2.4H11"/></svg></button>
   <button id="thBtn" class="q ico"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 2.5a7.5 7.5 0 0 1 0 15z" fill="currentColor"/></svg></button>
   <button id="setBtn" class="q" aria-label="Settings" aria-haspopup="true" title="Settings">☰</button>
@@ -356,7 +365,6 @@ header{flex:none;background:var(--paper);border-bottom:1px solid var(--line);pos
    <label><input type="checkbox" id="sa"> Show archived <span id="an" class="muted"></span></label>
    <button id="exp">Export</button>
    <label class="btn">Import<input type="file" id="imp" accept=".json,application/json" hidden></label>
-   <button id="synBtn" title="Share the vocabulary between your devices">Sync</button>
   </div>
   <ul id="vl"></ul>
  </aside>
@@ -1911,9 +1919,9 @@ const sync=(()=>{
    z.d[v.k]=++z.c;delete z.x[v.k];shadow.set(v.k,a);hit=true;
   }
   for(const k of [...shadow.keys()])if(!seen.has(k)){z.x[k]=Math.max(t,(z.m[k]?.[0]||0)+1);z.d[k]=++z.c;delete z.m[k];shadow.delete(k);hit=true}
-  if(hit){keep();kick()}
+  if(hit){keep();kick();paint()}
  }
- function day(k){if(z){z.dd[k]=++z.c;keep();kick()}}
+ function day(k){if(z){z.dd[k]=++z.c;keep();kick();paint()}}
  function others(k){
   const o=z&&z.oth[k];if(!o)return;const r={n:0,ok:0,nw:0};
   for(const [n,ok,nw] of Object.values(o)){r.n+=n;r.ok+=ok;r.nw+=nw}return r;
@@ -2011,8 +2019,9 @@ const sync=(()=>{
  const btn=(t,f,c)=>h('button',{type:'button',onclick:f,className:c||''},t);
  const time=t=>new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
  function paint(){
-  const b=$('#synBtn');b.textContent=!z?'Sync':z.err?'Sync !':running?'Syncing…':todo()?'Sync':'Sync ✓';
-  b.title=!z?'Share the vocabulary between your devices':z.err||(z.at?'Last synced '+time(z.at):'Not synced yet');
+  const b=$('#synBtn'),n=todo();b.dataset.sync=!z?'off':z.err?'error':running||n||!z.at?'busy':'on';
+  b.title=!z?'Share the vocabulary between your devices':z.err?'Sync: '+z.err:running?'Syncing…':n?'Changes are waiting to be sent':'Synced '+time(z.at);
+  b.setAttribute('aria-label',z?'Sync between devices. '+b.title:'Sync between devices');
   if(!box.open)return;
   if(!z||offer){
    if($('#synIn')&&!offer)return; /* do not disturb typing */
@@ -2027,7 +2036,6 @@ const sync=(()=>{
     h('p',{className:'muted'},'You find the link in the tab “Connect” of your sheet. ',h('a',{href:HELP,target:'_blank',rel:'noopener'},'How to set up the sheet')));
    offer=null;return;
   }
-  const n=todo();
   body.replaceChildren(
    h('p',{},running?'Syncing…':z.err?z.err:'This device is connected.'),
    h('p',{className:'muted'},(z.at?'Last synced '+time(z.at)+'.':'Not synced yet.')+(n?' '+n+(n===1?' change is':' changes are')+' waiting to be sent.':'')),
