@@ -33,7 +33,7 @@ The hands overlay is implemented and delivered as `hebrew-typing-trainer.html` (
 
 ## NEXT STEPS
 1. Ask me what to work on next (not decided yet). Earlier options offered: per-letter speed stats, fixing/improving something I noticed, another new feature, or reviewing/testing the current app.
-2. Ideas not built yet (from the handover section 16): per-letter speed; plural/inflection handling in the offline dictionary; native-speaker review of the 698 built-in translations; safe merging of statistics across two open tabs; testing below 720 px window height and on touch devices.
+2. Ideas not built yet (from the handover section 16): per-letter speed; plural/inflection handling in the offline dictionary; native-speaker review of the 698 built-in translations; testing below 720 px window height and on touch devices.
 
 ## OPEN QUESTIONS
 - Does the hands overlay look and behave right in a real Edge window? (Not yet confirmed by me.)
@@ -49,7 +49,7 @@ Hands overlay implementation (all in `hebrew-typing-trainer.html`):
 - `nextKeySpec()` was split out of `updateKeyHint()`; the hands use the raw next-key spec even when `highlightNextKey` is off.
 - Finger map: `FINGER_KEYS` (L5…R5, thumbs L1/R1); home-row rest keys `REST_KEY` (A S D F / J K L ;). Animation period 1700 ms; fingers are SVG capsules, palms are rounded rects, with a bottom fade mask. Geometry is recomputed by a ResizeObserver on `#kbStage`.
 - Other known facts from the handover:
-  - localStorage keys: `hebrew-typing-trainer.settings.v1`, `.mode.v1`, `.sessions.v1`, `.translations.v1`.
+  - localStorage keys (see also "Sync between devices"): `hebrew-typing-trainer.settings.v1`, `.mode.v1`, `.sessions.v1`, `.translations.v1`.
   - Built-in dictionary `DICT_SOURCE` has 698 words.
   - Watch for CSS class-name collisions.
   - `[hidden] { display: none !important; }` is required.
@@ -70,8 +70,22 @@ Hands overlay implementation (all in `hebrew-typing-trainer.html`):
 - Opened from file://, the app works as before, but the console shows a harmless error that the manifest is blocked.
 - To test: `Page.getInstallabilityErrors` over CDP in full Chromium with a persistent profile. The headless shell always returns an empty list.
 
+### Sync between devices (December 2026)
+- Cloud button `#syncBtn` opens `#syncDlg`. The central copy is a Google Sheet of its own. `hebrew-typing-trainer-google-sheet/Code.gs` runs inside it as a web app and merges; setup is in the README of that folder.
+- A device is connected with a link `hebrew-typing-trainer.html#sync=<script id>.<secret key>`. **The link is secret and must never be in GitHub**, because the repo is public. It leaves the address bar at once, and nothing is sent before Connect is pressed.
+- JS module `Sync`, just before the "start" section. It hooks into `saveStore` (`Sync.note()`), so other code does not report changes.
+- Shared: sessions, letter statistics, badges. Not shared: settings, theme, mode, translations.
+- Every progress entry and letter session has a random `id`. Only the device that made an entry changes it, so merging is "keep each id once". Totals, records, streak, rating and goal are always calculated from the merged entries. A badge keeps its earliest date.
+- `store.archive` (sessions beyond the newest 1000) is rebuilt from the sheet on every full sync, so that nothing counts twice. `archive.uid` says which sheet it came from.
+- "Reset all" is sent as a time per kind (`wipe`) and deletes everything up to then in the sheet and on all connected devices. Texts another device has not sent yet survive.
+- Syncs at startup, 1.5 seconds after a completed text, otherwise 1 minute after a change, when the app is hidden or shown again, and when the connection is back. A full comparison runs once a day.
+- Two windows in one browser no longer overwrite each other (`adoptStore`).
+- Storage: `hebrew-typing-trainer.sync.v1` (connection, secret, unsent changes) and `.device.v1` (device name).
+- Tested with simulated devices and a simulated Google Sheet running the real script. Not yet tested with the real Google service.
+
 ## FILES IN THE PROJECT FOLDER
 - `hebrew-typing-trainer.html`: the app, latest version including the hands overlay (this is the file to continue from).
 - `hebrew-typing-trainer-HANDOVER_md.docx`: full requirements and decisions up to before the hands overlay (the hands overlay is not in it; see above).
 - `handoff.md`: this file.
 - `hebrew-typing-trainer.webmanifest`, `hebrew-typing-trainer-icons/`: name and icons for installing the app from Chrome.
+- `hebrew-typing-trainer-google-sheet/`: script and setup guide for the sync between devices.
