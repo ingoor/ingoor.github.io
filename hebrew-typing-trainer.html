@@ -1181,7 +1181,32 @@ const sumAtt = s => Object.values(s.att || {}).reduce((a, n) => a + (n || 0), 0)
 const sumMiss = s => Object.values(s.miss || {}).reduce((a, m) => a + ((m && m.n) || 0), 0);
 /* store = { sessions: letter statistics per session, archive, progress: one summary per session, badges: {id: earned time} }
    progress entry: { id, t: start, last: last keystroke, k: letters typed, e: wrong, ms: active typing time, done, run: longest run without mistake, len, mode } */
-function loadStore() {
+/* Name of this device in the Google Sheet, made once */
+let deviceName = '';
+function thisDevice() {
+  const KEY = 'hebrew-typing-trainer.device.v1';
+  try { deviceName = deviceName || localStorage.getItem(KEY) || ''; } catch (_) { /* storage blocked */ }
+  if (!deviceName) {
+    const u = navigator.userAgent;
+    deviceName = (/Android/.test(u) ? 'Android' : /iPhone|iPad/.test(u) ? 'iOS' : /Windows/.test(u) ? 'Windows' : /CrOS/.test(u) ? 'Chromebook' : /Mac/.test(u) ? 'Mac' : 'Computer') + '-' + newId('').slice(0, 6);
+    try { localStorage.setItem(KEY, deviceName); } catch (_) { /* storage blocked */ }
+  }
+  return deviceName;
+}
+/* Entries without an id come from a version before syncing, possibly from an old window that is still open and saves over and over.
+   So the same entry must get the same id every time: the one this window knows, or one made from its start time. */
+let foundOldEntries = false;
+function giveIds(list, prefix, known) {
+  const used = new Set(list.map(x => x.id)), byStart = new Map(known.map(x => [x.t, x.id]));
+  for (const x of list) if (!x.id) {
+    foundOldEntries = true;
+    const made = prefix + Math.round(x.t || 0).toString(36) + '-' + thisDevice();
+    let id = byStart.get(x.t) || made;
+    for (let n = 2; used.has(id); n++) id = made + '-' + n;
+    x.id = id; used.add(id);
+  }
+}
+function loadStore(known = { progress: [], sessions: [] }) {
   const st = { sessions: [], archive: emptyAgg(), progress: null, badges: {} };
   try {
     const o = JSON.parse(localStorage.getItem(SESS_KEY) || 'null');
@@ -1195,8 +1220,8 @@ function loadStore() {
   if (!st.progress) {   // first start of this version: rebuild the history (accuracy only, no speed) from the letter statistics
     st.progress = st.sessions.map(s => ({ t: s.t || 0, last: s.t || 0, k: sumAtt(s), e: sumMiss(s), mode: s.mode || 'manual' })).filter(p => p.k > 0);
   }
-  for (const p of st.progress) if (!p.id) p.id = newId('p');   // entries from before syncing
-  for (const s of st.sessions) if (!s.id) s.id = newId('s');
+  giveIds(st.progress, 'p', known.progress);
+  giveIds(st.sessions, 's', known.sessions);
   return st;
 }
 let store = loadStore();
@@ -1205,7 +1230,17 @@ let storeStale = false;
 function adoptStore() {
   if (!storeStale) return;
   storeStale = false;
-  store = loadStore();
+  const mine = store, had = foundOldEntries;
+  foundOldEntries = false;
+  store = loadStore(mine);
+  if (foundOldEntries) {       // an old window has saved: it does not know the results of the other devices, so keep those
+    const join = (now, before) => { const ids = new Set(now.map(x => x.id)); return [...now, ...before.filter(x => !ids.has(x.id))].sort((a, b) => a.t - b.t); };
+    store.progress = join(store.progress, mine.progress);
+    store.sessions = join(store.sessions, mine.sessions);
+    store.badges = { ...store.badges, ...mine.badges };
+    store.archive = mine.archive;
+  }
+  foundOldEntries = foundOldEntries || had;
   const put = (list, item) => { const i = list.findIndex(x => x.id === item.id); if (i >= 0) list[i] = item; else list.push(item); };
   if (state.progSaved) put(store.progress, state.prog);
   if (state.sessionSaved) put(store.sessions, state.session);
@@ -3700,28 +3735,19 @@ dlg.addEventListener('close', () => { if (currentTab !== 'practice') return; if 
    kb: badge dates known to be marked, arc: old letter totals of this device to be sent, … }
    The address and key are secret: they never belong in this file or in the repo. */
 const Sync = (() => {
-  const SYNC_KEY = 'hebrew-typing-trainer.sync.v1', DEVICE_KEY = 'hebrew-typing-trainer.device.v1', APP_ID = 'hebrew-typing-trainer';
+  const SYNC_KEY = 'hebrew-typing-trainer.sync.v1', APP_ID = 'hebrew-typing-trainer';
   const APP_URL = 'https://ingoor.github.io/hebrew-typing-trainer.html';
   const HELP_URL = 'https://github.com/ingoor/ingoor.github.io/tree/main/hebrew-typing-trainer-google-sheet#readme';
   const LINK = /#sync=([\w-]{20,200})\.(\w{16,100})\s*$/;
   const MIN = 60000, DAY = 86400000;
   const box = $('syncDlg'), body = $('syncBody'), btn = $('syncBtn');
-  let z = null, timer = 0, due = 0, running = false, again = '', wait = MIN, offer = '', seen = { p: '', l: '' }, deviceName = '';
+  let z = null, timer = 0, due = 0, running = false, again = '', wait = MIN, offer = '', seen = { p: '', l: '' };
 
   function load() {
     z = null;
     try { const o = JSON.parse(localStorage.getItem(SYNC_KEY) || 'null'); if (o && o.id && o.key && o.d) z = o; } catch (_) { /* unreadable: not connected */ }
   }
   function keep() { if (z) try { localStorage.setItem(SYNC_KEY, JSON.stringify(z)); } catch (_) { /* storage full or blocked */ } }
-  function device() {
-    try { deviceName = deviceName || localStorage.getItem(DEVICE_KEY) || ''; } catch (_) { /* storage blocked */ }
-    if (!deviceName) {
-      const u = navigator.userAgent;
-      deviceName = (/Android/.test(u) ? 'Android' : /iPhone|iPad/.test(u) ? 'iOS' : /Windows/.test(u) ? 'Windows' : /CrOS/.test(u) ? 'Chromebook' : /Mac/.test(u) ? 'Mac' : 'Computer') + '-' + newId('').slice(0, 6);
-      try { localStorage.setItem(DEVICE_KEY, deviceName); } catch (_) { /* storage blocked */ }
-    }
-    return deviceName;
-  }
   const todo = () => (z ? Object.values(z.d).reduce((n, o) => n + Object.keys(o).length, 0) + Object.keys(z.wipe).length : 0);
   function mark(kind, id) { z.lu = Math.max(Date.now() + z.off, z.lu + 1); z.d[kind][id] = z.lu; }
 
@@ -3781,10 +3807,12 @@ const Sync = (() => {
     const my = z, t0 = Date.now();
     try {
       adoptStore();
-      full = full || !z.rev || t0 - (z.fullAt || 0) > DAY;
+      const old = foundOldEntries;                             // compare everything with the sheet
+      foundOldEntries = false;
+      full = full || old || !z.rev || t0 - (z.fullAt || 0) > DAY;
       const items = outgoing(), sent = JSON.parse(JSON.stringify({ d: z.d, wipe: z.wipe }));
       paint();
-      const data = JSON.stringify({ app: APP_ID, key: z.key, dev: device(), uid: z.uid, since: full ? 0 : z.rev, w: z.w, wipe: sent.wipe, items });
+      const data = JSON.stringify({ app: APP_ID, key: z.key, dev: thisDevice(), uid: z.uid, since: full ? 0 : z.rev, w: z.w, wipe: sent.wipe, items });
       const r = await fetch('https://script.google.com/macros/s/' + z.id + '/exec', {
         method: 'POST', body: data, credentials: 'omit', keepalive: new Blob([data]).size < 60000,
         signal: AbortSignal.timeout ? AbortSignal.timeout(MIN) : undefined
@@ -3817,6 +3845,7 @@ const Sync = (() => {
     }
   }
 
+  const size = x => (x.att ? sumAtt(x) : x.k * 1e9 + (x.ms || 0));
   const validMiss = m => m && typeof m === 'object' && typeof m.n === 'number' && m.inst && typeof m.inst === 'object';
   function received(list, valid) {
     const got = new Map();
@@ -3840,6 +3869,13 @@ const Sync = (() => {
     let hit = false;
     const merge = (kind, list, got) => {
       const all = new Map(list.map(x => [x.id, x]));
+      /* An entry of this device that is in the sheet under another id: use that id, so that it does not count twice */
+      const mine = new Map([...got.values()].filter(x => x.dev === thisDevice() && x.t).map(x => [x.t, x.id]));
+      list = list.filter(x => {
+        if (x.id === live[kind] || got.has(x.id) || !mine.has(x.t)) return true;
+        all.delete(x.id); delete z.d[kind][x.id]; hit = true;
+        return false;
+      });
       /* Missing in the sheet: deleted by a reset on another device, or removed from the sheet by hand (then it is put back) */
       if (j.full) for (const x of list) if (!got.has(x.id) && !z.d[kind][x.id]) {
         if (x.id !== live[kind] && resetElsewhere(kind, x.t)) { all.delete(x.id); hit = true; } else mark(kind, x.id);
@@ -3848,6 +3884,7 @@ const Sync = (() => {
         if (id === live[kind] || z.d[kind][id] || resetHere(kind, x.t)) continue;
         if (kind === 'l' && !Object.keys(x.att).length) { if (all.delete(id)) hit = true; continue; }
         const had = all.get(id);
+        if (had && x.dev === thisDevice() && size(had) > size(x)) { mark(kind, id); continue; }   // typed on in another window: the sheet is behind
         if (!had || JSON.stringify(had) !== JSON.stringify(x)) hit = true;
         all.set(id, x);
       }

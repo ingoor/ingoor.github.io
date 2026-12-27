@@ -80,6 +80,7 @@ Hands overlay implementation (all in `hebrew-typing-trainer.html`):
 - "Reset all" is sent as a time per kind (`wipe`) and deletes everything up to then in the sheet and on all connected devices. Texts another device has not sent yet survive.
 - Syncs at startup, 1.5 seconds after a completed text, otherwise 1 minute after a change, when the app is hidden or shown again, and when the connection is back. A full comparison runs once a day.
 - Two windows in one browser no longer overwrite each other (`adoptStore`).
+- A window with a version from before the sync may still be open and keeps saving entries without ids. `giveIds` gives such an entry the same id every time, and `adoptStore` keeps what that window does not know. Random ids here made the first real sync send the badges only (27 Dec 2026).
 - Storage: `hebrew-typing-trainer.sync.v1` (connection, secret, unsent changes) and `.device.v1` (device name).
 - Tested with simulated devices and a simulated Google Sheet running the real script. Not yet tested with the real Google service.
 
