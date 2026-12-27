@@ -253,9 +253,14 @@ header{flex:none;background:var(--paper);border-bottom:1px solid var(--line);pos
 #scrim{position:fixed;inset:0;z-index:12;display:none;background:#0006}
 #scrim.o{display:block}
 
-#rec{width:min(620px,94vw);max-height:86vh;padding:0;border:1px solid var(--line);border-radius:var(--r);background:var(--paper);color:var(--ink)}
-#rec[open]{display:flex;flex-direction:column}
-#rec::backdrop{background:#0006}
+#rec,#syn{width:min(620px,94vw);max-height:86vh;padding:0;border:1px solid var(--line);border-radius:var(--r);background:var(--paper);color:var(--ink)}
+#rec[open],#syn[open]{display:flex;flex-direction:column}
+#rec::backdrop,#syn::backdrop{background:#0006}
+#synB{padding:12px 16px 16px;overflow:auto}
+#synB p{margin:0 0 12px}
+#synB a{color:var(--acc)}
+#synB input{width:100%;margin:0 0 12px;direction:ltr}
+#synB .row{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
 #recL{list-style:none;margin:0;padding:4px 14px 12px;overflow:auto}
 #recL li{display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:5px 0}
 #recL .go{flex:1;min-width:0;display:block;text-align:left;white-space:normal;border-color:transparent}
@@ -351,6 +356,7 @@ header{flex:none;background:var(--paper);border-bottom:1px solid var(--line);pos
    <label><input type="checkbox" id="sa"> Show archived <span id="an" class="muted"></span></label>
    <button id="exp">Export</button>
    <label class="btn">Import<input type="file" id="imp" accept=".json,application/json" hidden></label>
+   <button id="synBtn" title="Share the vocabulary between your devices">Sync</button>
   </div>
   <ul id="vl"></ul>
  </aside>
@@ -372,6 +378,11 @@ header{flex:none;background:var(--paper);border-bottom:1px solid var(--line);pos
 <dialog id="rec" aria-labelledby="recH">
  <div class="phead"><h2 id="recH">Recent texts and files</h2><button id="recX" class="q" aria-label="Close recent texts and files">✕</button></div>
  <ul id="recL"></ul>
+</dialog>
+
+<dialog id="syn" aria-labelledby="synH">
+ <div class="phead"><h2 id="synH">Sync between devices</h2><button id="synX" class="q" aria-label="Close sync">✕</button></div>
+ <div id="synB"></div>
 </dialog>
 
 <div id="openPop" class="pop">
@@ -417,7 +428,8 @@ const idb=(w,key,v)=>new Promise((ok,no)=>{const o=indexedDB.open('hr',1);o.onup
 const small=()=>matchMedia('(max-width:760px)').matches;
 
 let vocab=[];try{vocab=JSON.parse(ls.get('hv')||'[]')}catch(e){}
-const save=()=>{try{localStorage.setItem('hv',JSON.stringify(vocab))}catch(e){toast('Could not save to browser storage')}};
+const store=()=>{try{localStorage.setItem('hv',JSON.stringify(vocab))}catch(e){toast('Could not save to browser storage')}};
+const save=()=>{store();sync.note()};
 
 const rs=$('#rs'),rd=$('#reader'),tip=$('#tip'),cm=$('#cm'),tp=$('#tp'),sp=$('#sp'),tc=$('#tc'),vp=$('#vp'),hdr=document.querySelector('header');
 let zip=null,pdf=null,urlDoc=null,pcache={},spine=[],imgs={},toc=[],bookName='',kind='',
@@ -1302,7 +1314,9 @@ const trainer=(()=>{
  const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
  const day=(n=0)=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate()+n)};
  const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
- const today=()=>log[key(day())]||{n:0,ok:0,nw:0};
+ /* Answers of a day on this device plus those of the other synced devices; undefined without any */
+ const dayLog=k=>{const a=log[k],b=sync.others(k);return a&&b?{n:a.n+b.n,ok:a.ok+b.ok,nw:a.nw+b.nw}:a||b};
+ const today=()=>dayLog(key(day()))||{n:0,ok:0,nw:0};
  const heb=v=>o.vowels?v.word:plain(v.word);
  const plural=(n,w)=>n+' '+w+(n===1?'':'s');
  const hasVoice=()=>'speechSynthesis' in window&&speechSynthesis.getVoices().some(v=>/^(he|iw)/i.test(v.lang));
@@ -1345,9 +1359,9 @@ const trainer=(()=>{
  function record(ok,isNew){
   const k=key(day()),d=log[k]??={n:0,ok:0,nw:0};d.n++;if(ok)d.ok++;if(isNew)d.nw++;
   const ks=Object.keys(log).sort();while(ks.length>400)delete log[ks.shift()];
-  ls.set('hts',JSON.stringify(log));
+  ls.set('hts',JSON.stringify(log));sync.day(k);
  }
- function streak(){let n=0,i=log[key(day())]?.n?0:-1;while(log[key(day(i))]?.n){n++;i--}return n}
+ function streak(){let n=0,i=dayLog(key(day()))?.n?0:-1;while(dayLog(key(day(i)))?.n){n++;i--}return n}
 
  /* ── Screen frame ── */
  function show(v,title,...kids){
@@ -1364,7 +1378,7 @@ const trainer=(()=>{
  function close(){
   commit();S=null;box.classList.remove('o');hdr.inert=$('#app').inert=false;
   if('speechSynthesis' in window)speechSynthesis.cancel();
-  save();mark();count();renderV();
+  save();mark();count();renderV();sync.kick(0);
  }
  function goBack(){
   if(view==='ask'){commit();S=null;home()}
@@ -1377,7 +1391,7 @@ const trainer=(()=>{
 
  /* ── Start page ── */
  function home(){
-  S=null;const p=plan(),t=today(),srcs=[...new Set(active().map(v=>v.src).filter(Boolean))];
+  S=null;if(sync.late())sync.kick(0);const p=plan(),t=today(),srcs=[...new Set(active().map(v=>v.src).filter(Boolean))];
   const opt=(v,l)=>h('option',{value:v,textContent:l,selected:v===scope});
   const sel=h('select',{onchange:e=>{scope=e.target.value;home()}},opt('all','All my words'),opt('week','Saved in the last 7 days'),opt('hard','Difficult words'),srcs.map(s=>opt('src:'+s,'From: '+s)));
   sel.setAttribute('aria-label','Words to train');
@@ -1438,7 +1452,7 @@ const trainer=(()=>{
  function undo(){
   if(!S||!S.undo.length)return;S.pend=null;const u=S.undo.pop(),v=byId(u.id);
   if(v){if(u.s)v.s=u.s;else delete v.s}
-  const l=JSON.parse(u.log);if(l)log[u.k]=l;else delete log[u.k];ls.set('hts',JSON.stringify(log));
+  const l=JSON.parse(u.log);if(l)log[u.k]=l;else delete log[u.k];ls.set('hts',JSON.stringify(log));sync.day(u.k);
   Object.assign(S,{list:u.list,done:u.done,n:u.n,ok:u.ok,miss:new Set(u.miss)});learnedNow=u.learned;save();ask();
  }
  function advance(){commit();ask()}
@@ -1672,8 +1686,8 @@ const trainer=(()=>{
   return h('div',{className:'tbars'},rows.flatMap(([l,n,t])=>{const i=h('i');i.style.width=n?Math.max(1,100*n/max)+'%':'0';const c=h('div',{title:t||l+': '+n},i);return[h('span',{className:'muted'},l),c,h('b',{},String(n))]}))}
  function statsView(){
   const a=active(),name=i=>i===0?'Today':day(i).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
-  let n=0,ok=0;for(let i=0;i>-30;i--){const d=log[key(day(i))];if(d){n+=d.n;ok+=d.ok}}
-  const past=Array.from({length:14},(_,i)=>{const d=log[key(day(-i))]||{n:0,ok:0};return[name(-i),d.n,name(-i)+': '+d.n+' answers, '+d.ok+' correct']});
+  let n=0,ok=0;for(let i=0;i>-30;i--){const d=dayLog(key(day(i)));if(d){n+=d.n;ok+=d.ok}}
+  const past=Array.from({length:14},(_,i)=>{const d=dayLog(key(day(-i)))||{n:0,ok:0};return[name(-i),d.n,name(-i)+': '+d.n+' answers, '+d.ok+' correct']});
   const soon=Array.from({length:7},(_,i)=>[name(i),a.filter(v=>v.s&&v.s.d<+day(i+1)&&(i===0||v.s.d>=+day(i))).length]);
   const hd=a.filter(hard).sort((x,y)=>y.s.l-x.s.l);
   show('stats','Statistics',
@@ -1710,7 +1724,7 @@ const trainer=(()=>{
   if(e.key==='Enter'&&!/^(TEXTAREA|SELECT|BUTTON)$/.test(e.target.tagName)){const b=main();if(b){e.preventDefault();b.click()}}
   else if(!inField&&/^[1-4]$/.test(e.key)){const b=body.querySelector('[data-key="'+e.key+'"]');if(b&&!b.disabled){e.preventDefault();b.click()}}
  },true);
- return{open,badge};
+ return{open,badge,busy:()=>isOpen()&&view!=='home'&&view!=='stats',refresh:()=>{if(isOpen()&&view==='home')home()}};
 })();
 
 /* ═══ Selecting sentences ═══════════════════════════════════ */
@@ -1864,6 +1878,201 @@ $('#imp').onchange=async e=>{
  e.target.value='';
 };
 
+/* ═══ Sync between devices ══════════════════════════════════
+   The central copy is a Google Sheet. A small script inside that sheet merges the changes of all devices
+   (source and setup: folder google-sheet in the repo hebrew-reader).
+   Browser storage: hdev name of this device · hsy connection and what is still to be sent:
+   {id,key script address and secret key, uid,rev sheet and last state seen, m:{word:[changed,progress changed,newly saved]},
+    d:{word:counter} to be sent, x:{word:time} deleted, dd:{day:counter} days to be sent, oth:{day:{device:[answers,correct,new words]}}, …}
+   The address and key are secret: they never belong in this file or in the repo. */
+const sync=(()=>{
+ const box=$('#syn'),body=$('#synB'),HELP='https://github.com/ingoor/hebrew-reader/tree/main/google-sheet#readme',MIN=6e4;
+ const LINK=/#sync=([\w-]{20,200})\.(\w{16,100})\s*$/;
+ let z=null,timer=0,running=false,again=false,wait=MIN,shadow=new Map(),offer=null;
+ const load=()=>{z=null;try{z=JSON.parse(ls.get('hsy'))}catch(e){}};
+ const keep=()=>{if(z)ls.set('hsy',JSON.stringify(z))};
+ const dev=()=>{let d=ls.get('hdev');if(!d){const u=navigator.userAgent;
+  d=(/Android/.test(u)?'Android':/iPhone|iPad/.test(u)?'iOS':/Windows/.test(u)?'Windows':/Mac/.test(u)?'Mac':/CrOS/.test(u)?'Chromebook':'Computer')+'-'+Math.random().toString(36).slice(2,8);
+  ls.set('hdev',d)}return d};
+ const P=['st','p','d','i','e','n','l','x'];
+ const sigS=s=>s?P.map(f=>+s[f]||0).join():'';
+ const sig=v=>[JSON.stringify([v.word,v.tr||'',v.note||'',v.ctx||'',v.src||'',!!v.archived]),sigS(v.s)];
+ const snap=()=>{shadow=new Map(vocab.map(v=>[v.k,sig(v)]))};
+ const now=()=>Date.now()+(z.off||0);
+ const todo=()=>z?Object.keys(z.d).length+Object.keys(z.dd).length:0;
+
+ /* Called after every save: compares with the last known state, so no other code has to report what it changed */
+ function note(){
+  if(!z)return;const t=now(),seen=new Set();let hit=false;
+  for(const v of vocab){
+   seen.add(v.k);const a=sig(v),b=shadow.get(v.k),m=z.m[v.k]||[0,0];
+   if(b&&a[0]===b[0]&&a[1]===b[1])continue;
+   z.m[v.k]=[!b||a[0]!==b[0]?Math.max(t,m[0]+1):m[0],b?(a[1]!==b[1]?Math.max(t,m[1]+1):m[1]):0,b?m[2]||0:1];
+   z.d[v.k]=++z.c;delete z.x[v.k];shadow.set(v.k,a);hit=true;
+  }
+  for(const k of [...shadow.keys()])if(!seen.has(k)){z.x[k]=Math.max(t,(z.m[k]?.[0]||0)+1);z.d[k]=++z.c;delete z.m[k];shadow.delete(k);hit=true}
+  if(hit){keep();kick()}
+ }
+ function day(k){if(z){z.dd[k]=++z.c;keep();kick()}}
+ function others(k){
+  const o=z&&z.oth[k];if(!o)return;const r={n:0,ok:0,nw:0};
+  for(const [n,ok,nw] of Object.values(o)){r.n+=n;r.ok+=ok;r.nw+=nw}return r;
+ }
+
+ function kick(ms=15e3){
+  if(!z)return;if(timer&&ms>0)return;
+  clearTimeout(timer);timer=setTimeout(()=>{timer=0;run()},ms);
+ }
+ async function run(full){
+  if(!z)return;
+  if(running){again=again||(full?'full':true);return}
+  running=true;clearTimeout(timer);timer=0;paint();
+  const my=z,d={...z.d},dd={...z.dd},by=new Map(vocab.map(v=>[v.k,v])),t0=Date.now();
+  full=full||!z.rev||Date.now()-(z.fullAt||0)>864e5;
+  const items=Object.keys(d).map(k=>{
+   if(z.x[k])return{k,del:1,u:z.x[k]};
+   const v=by.get(k),m=z.m[k]||[0,0];if(!v)return null;
+   return{k,word:v.word,tr:v.tr||'',note:v.note||'',ctx:v.ctx||'',src:v.src||'',archived:!!v.archived,added:v.added,s:v.s||null,u:m[0],us:m[1],add:m[2]?1:0}}).filter(Boolean);
+  const log=(()=>{try{return JSON.parse(ls.get('hts'))||{}}catch(e){return{}}})();
+  const days=Object.keys(dd).map(k=>{const l=log[k]||{};return[k,l.n||0,l.ok||0,l.nw||0]});
+  try{
+   const data=JSON.stringify({key:z.key,dev:dev(),uid:z.uid,since:full?0:z.rev,items,days});
+   const r=await fetch('https://script.google.com/macros/s/'+z.id+'/exec',{method:'POST',body:data,credentials:'omit',keepalive:new Blob([data]).size<6e4,signal:AbortSignal.timeout?.(6e4)});
+   let j;try{j=await r.json()}catch(e){throw Error('Google did not give the expected answer. Check that the web app is deployed with access for “Anyone”.')}
+   if(z!==my)return;
+   if(!j||!j.ok)throw Error(j&&j.error==='key'?'The sheet refused the secret key. Connect again with a new link.':j&&j.error==='busy'?'The sheet is busy. The app tries again by itself.':'The script in the sheet reported a problem'+(j&&j.message?': '+j.message:'.'));
+   const off=j.now-(t0+Date.now())/2;z.off=Math.abs(off)>1e4?Math.round(off):0;
+   apply(j,d,dd);
+   z.at=Date.now();z.err='';wait=MIN;if(j.url&&/^https:\/\/docs\.google\.com\//.test(j.url))z.url=j.url;
+  }catch(e){
+   if(z!==my)return;
+   z.err=!navigator.onLine||e.name==='TypeError'||e.name==='TimeoutError'?'No connection. The app tries again by itself.':e.message;
+   kick(wait);wait=Math.min(wait*2,15*MIN);
+  }finally{
+   running=false;
+   if(z===my)keep();
+   paint();
+   if(again){const f=again==='full';again=false;run(f)}
+  }
+ }
+ function apply(j,d,dd){
+  /* While a word is on screen in the trainer, only send. The changes of other devices follow right after. */
+  const hold=trainer.busy();let hit=false;
+  const by=new Map(vocab.map(v=>[v.k,v])),got=new Map(j.items.filter(i=>i&&typeof i.k==='string'&&i.k&&(i.del||typeof i.word==='string')).map(i=>[i.k,i]));
+  const same=(i,v)=>i.del?!v:!!v&&sig(i).join()===sig(v).join();
+  for(const k in d)if(z.d[k]===d[k]&&(!hold||!got.has(k)||same(got.get(k),by.get(k)))){delete z.d[k];delete z.x[k];if(z.m[k])z.m[k].length=2}
+  for(const k in dd)if(z.dd[k]===dd[k])delete z.dd[k];
+  if(hold){z.late=true;return}
+  z.late=false;
+  if(j.full){
+   z.fullAt=Date.now();z.oth={};hit=true;
+   /* a row that somebody removed from the sheet by hand is put back */
+   for(const v of vocab)if(!got.has(v.k)&&!z.d[v.k]){z.m[v.k]=[now(),0,1];z.d[v.k]=++z.c;kick()}
+  }
+  const gone=new Set();
+  for(const [k,i] of got){
+   if(z.d[k])continue; /* changed here in the meantime: goes out with the next round */
+   let v=by.get(k);
+   if(i.del){if(v){gone.add(v);hit=true}delete z.m[k];shadow.delete(k);continue}
+   z.m[k]=[+i.u||1,+i.us||1];
+   if(!v)vocab.push(v={id:Date.now()+Math.random(),word:i.word,k,tr:'',added:+i.added||Date.now(),archived:false}),hit=true;
+   else if(!same(i,v))hit=true;
+   v.word=i.word;v.tr=String(i.tr||'');v.archived=!!i.archived;if(+i.added)v.added=+i.added;
+   for(const f of ['note','ctx','src'])if(i[f])v[f]=String(i[f]);else delete v[f];
+   if(i.s&&P.every(f=>Number.isFinite(i.s[f]))){if(sigS(v.s)!==sigS(i.s))v.s=i.s}else delete v.s;
+   shadow.set(k,sig(v));
+  }
+  if(gone.size)vocab=vocab.filter(v=>!gone.has(v));
+  const old=new Date(Date.now()-400*864e5).toISOString().slice(0,10);
+  for(const [day,who,...n] of j.days||[])if(/^\d{4}-\d\d-\d\d$/.test(day)&&day>old&&who!==dev()){(z.oth[day]??={})[who]=n.map(x=>+x||0);hit=true}
+  z.uid=j.uid;z.rev=j.rev;
+  store();keep();
+  if(hit){mark();count();renderV();trainer.refresh()}
+ }
+
+ /* ── Connecting ── */
+ function connect(id,key){
+  z={id,key,uid:'',rev:0,c:0,m:{},d:{},x:{},dd:{},oth:{},off:0,at:0,err:''};
+  for(const v of vocab)z.d[v.k]=++z.c;
+  try{for(const k in JSON.parse(ls.get('hts')||'{}'))z.dd[k]=++z.c}catch(e){}
+  snap();keep();
+  navigator.storage?.persist?.().catch(()=>{});
+  const n=vocab.length;
+  run(true).then(()=>{const m=vocab.length-n;if(z&&z.at&&!z.err)toast('Connected. '+(m>0?m+(m===1?' word':' words')+' came from the sheet.':'Your vocabulary is in the sheet.'),5000)});
+ }
+ function disconnect(){
+  if(!confirm((todo()?'Some changes have not been sent yet. ':'')+'Disconnect this device? Its words stay here, and the sheet stays as it is.'))return;
+  z=null;try{localStorage.removeItem('hsy')}catch(e){}clearTimeout(timer);timer=0;count();trainer.refresh();paint();
+ }
+ const link=()=>location.origin+location.pathname+'#sync='+z.id+'.'+z.key;
+
+ /* ── Window ── */
+ const h=(t,p,...k)=>{const n=Object.assign(document.createElement(t),p||{});n.append(...k.filter(Boolean));return n};
+ const btn=(t,f,c)=>h('button',{type:'button',onclick:f,className:c||''},t);
+ const time=t=>new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+ function paint(){
+  const b=$('#synBtn');b.textContent=!z?'Sync':z.err?'Sync !':running?'Syncing…':todo()?'Sync':'Sync ✓';
+  b.title=!z?'Share the vocabulary between your devices':z.err||(z.at?'Last synced '+time(z.at):'Not synced yet');
+  if(!box.open)return;
+  if(!z||offer){
+   if($('#synIn')&&!offer)return; /* do not disturb typing */
+   const i=h('input',{type:'text',id:'synIn',placeholder:APPURL+'#sync=…',value:offer||'',autocomplete:'off',spellcheck:false});i.setAttribute('aria-label','Connection link');
+   const go=()=>{const m=i.value.match(LINK);if(!m)return toast('This is not a connection link. Copy the whole link from the tab “Connect” of your sheet.',5000);
+    offer=null;body.replaceChildren();connect(m[1],m[2]);paint()};
+   i.onkeydown=e=>{if(e.key==='Enter')go()};
+   body.replaceChildren(
+    h('p',{},offer?(z?'This link connects the device to a different sheet. The words on this device are merged with the words in that sheet.':'Connect this device to your Google Sheet? The words on this device are merged with the words in the sheet.')+' Continue only if the link comes from your own sheet.'
+     :'Keep one vocabulary, with your learning progress, for all your devices. It is stored in a Google Sheet of yours. The words on this device are merged with it, nothing is replaced.'),
+    i,h('div',{className:'row'},btn('Connect',go,'p'),btn('Cancel',()=>box.close())),
+    h('p',{className:'muted'},'You find the link in the tab “Connect” of your sheet. ',h('a',{href:HELP,target:'_blank',rel:'noopener'},'How to set up the sheet')));
+   offer=null;return;
+  }
+  const n=todo();
+  body.replaceChildren(
+   h('p',{},running?'Syncing…':z.err?z.err:'This device is connected.'),
+   h('p',{className:'muted'},(z.at?'Last synced '+time(z.at)+'.':'Not synced yet.')+(n?' '+n+(n===1?' change is':' changes are')+' waiting to be sent.':'')),
+   h('div',{className:'row'},Object.assign(btn('Sync now',()=>run(true),'p'),{disabled:running}),z.url&&btn('Open the sheet',()=>open(z.url,'_blank','noopener')),btn('Copy link for another device',copy),btn('Disconnect',disconnect)),
+   h('p',{className:'muted',style:'margin:0'},'Open the copied link on the other device. Keep it private: whoever has it can read and change your vocabulary.'));
+ }
+ async function copy(){
+  try{await navigator.clipboard.writeText(link());toast('Link copied')}
+  catch(e){const i=h('input',{type:'text',readOnly:true,value:link()});body.append(i);i.select()}
+ }
+ const APPURL='https://ingoor.github.io/hebrew-reader.html';
+ function show(){pops.closeAll();body.replaceChildren();if(!box.open)box.showModal();paint()}
+ $('#synBtn').onclick=show;
+ $('#synX').onclick=()=>box.close();
+ box.onclick=e=>{if(e.target===box)box.close()};
+ /* A connection link was opened. The secret leaves the address bar at once, and nothing happens without a tap on Connect. */
+ function fromLink(){
+  const m=location.hash.match(LINK);if(!m)return;
+  history.replaceState(history.state,'',location.pathname+location.search);
+  if(z&&z.id===m[1]&&z.key===m[2]){run(true);return toast('This device is already connected')}
+  offer=APPURL+m[0];show();
+ }
+
+ /* ── When to sync ── */
+ function start(){
+  load();snap();paint();fromLink();run();
+  addEventListener('hashchange',fromLink);
+  addEventListener('online',()=>run());
+  document.addEventListener('visibilitychange',()=>{
+   if(!z)return;
+   if(document.hidden){if(todo())run()}else if(todo()||Date.now()-(z.at||0)>MIN)run()});
+  /* The app can be open twice in one browser: take over what the other window saved */
+  addEventListener('storage',e=>{
+   if(e.key==='hsy'){const had=z;load();if(had&&z&&running)Object.assign(had,z),z=had;paint()}
+   if(e.key==='hv'){
+    let a;try{a=JSON.parse(e.newValue||'[]')}catch(x){return}
+    if(trainer.busy())for(const v of a){if(!shadow.has(v.k)){vocab.push(v);shadow.set(v.k,sig(v))}} /* a round is running here: only add new words */
+    else{vocab=a;snap()}
+    mark();count();renderV();trainer.refresh();
+   }
+  });
+ }
+ return{note,day,others,kick,start,late:()=>!!(z&&z.late)};
+})();
+
 /* ═══ Keyboard, drag and drop, layout ═══════════════════════ */
 const typing=e=>{const t=e.target;return t.isContentEditable||/^(input|textarea|select)$/i.test(t.tagName)};
 document.addEventListener('keydown',e=>{
@@ -1873,7 +2082,7 @@ document.addEventListener('keydown',e=>{
   if(tc.classList.contains('o'))closeTc();
   return;
  }
- if(typing(e)||e.ctrlKey||e.metaKey||e.altKey||$('#rec').open)return;
+ if(typing(e)||e.ctrlKey||e.metaKey||e.altKey||$('#rec').open||$('#syn').open)return;
  const k=e.key.toLowerCase();
  if(k==='n'){step(1);e.preventDefault()}
  else if(k==='p'){step(-1);e.preventDefault()}
@@ -1899,7 +2108,7 @@ new ResizeObserver(()=>document.documentElement.style.setProperty('--hh',hdr.off
 addEventListener('resize',()=>{setTail();updPos()});
 
 /* ═══ Startup ═══════════════════════════════════════════════ */
-count();renderV();welcome();
+count();renderV();welcome();sync.start();
 (async()=>{
  let last;
  try{await moveOldItem();last=recents()[0];if(last)await openRecent(last.id);$('#wRec')&&($('#wRec').hidden=!last)}
