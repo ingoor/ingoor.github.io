@@ -50,6 +50,7 @@ header{flex:none;background:var(--paper);border-bottom:1px solid var(--line);pos
 #prog>i{display:block;height:100%;width:0;background:var(--acc);transition:width .15s}
 .ico{padding:7px 9px}
 .ico svg{display:block;width:20px;height:20px}
+#cpBtn[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--paper)}
 .vico{display:none;font:500 17px/1 'Frank Ruhl Libre',serif}
 .badge{background:var(--acc);color:var(--paper);border-radius:999px;padding:1px 7px;font:600 12px Assistant,sans-serif;font-variant-numeric:tabular-nums}
 .row{display:flex;gap:8px;align-items:center}
@@ -241,8 +242,6 @@ header{flex:none;background:var(--paper);border-bottom:1px solid var(--line);pos
 #spt{max-height:38vh;overflow:auto;font-weight:400}
 #sp .row{margin-top:10px}
 #sp .row button{flex:1;justify-content:center}
-#sp:not(.menu) .ask,#sp.menu .res{display:none}
-#sp.menu .row{margin-top:0}
 #cm{position:fixed;z-index:30;display:none;background:var(--paper);border:1px solid var(--line);border-radius:var(--r);
  box-shadow:0 10px 30px #00000030;padding:5px}
 #cm button{display:block;width:100%;text-align:left;border-color:transparent}
@@ -294,8 +293,9 @@ header{flex:none;background:var(--paper);border-bottom:1px solid var(--line);pos
  #vp{width:auto;height:48%;border-left:0;border-top:1px solid var(--line)}
  #toast{bottom:16px}
 }
-@media(max-width:480px){.ico:not(#synBtn){display:none}}
+@media(max-width:560px){.ico:not(#synBtn,#cpBtn){display:none}}
 @media(max-width:430px){.brand{display:none}.bar{gap:4px}.bar button{padding:10px 7px}#pos{min-width:46px;padding:10px 2px}}
+@media(max-width:400px){.bar{gap:2px}.bar button{padding:10px 5px}}
 /* Cloud button: green dot = everything is synced, ring = changes are on their way, red ! = the last sync failed.
    The three also differ in shape, because small colours are hard to tell apart on e-ink. */
 #synBtn{position:relative}
@@ -317,6 +317,7 @@ header{flex:none;background:var(--paper);border-bottom:1px solid var(--line);pos
   </span>
   <button id="vb" title="Vocabulary (v)"><span class="vlab">Vocabulary</span><span class="vico" aria-hidden="true">אב</span> <span id="vn" class="badge">0</span></button>
   <button id="trBtn" title="Train vocabulary (t)">Train <span id="trN" class="badge">0</span></button>
+  <button id="cpBtn" class="q ico" aria-label="Copy mode" aria-pressed="false" title="Copy mode (y): selected text is only copied"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="7" width="10.5" height="10.5" rx="1.5"/><path d="M4 13h-.5a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1H12a1 1 0 0 1 1 1V4"/></svg></button>
   <button id="synBtn" class="q ico" data-sync="off" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.657 18c-2.572 0 -4.657 -2.007 -4.657 -4.483c0 -2.475 2.085 -4.482 4.657 -4.482c.393 -1.762 1.794 -3.2 3.675 -3.773c1.88 -.572 3.956 -.193 5.444 1c1.488 1.19 2.162 3.007 1.77 4.769h.99c1.913 0 3.464 1.56 3.464 3.486c0 1.927 -1.551 3.487 -3.465 3.487h-11.878"/></svg></button>
   <button id="oriBtn" class="q ico"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="9" width="16" height="9" rx="1.5"/><path d="M4 6a6 6 0 0 1 9-3.2M13.4 .8v2.4H11"/></svg></button>
   <button id="thBtn" class="q ico"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 2.5a7.5 7.5 0 0 1 0 15z" fill="currentColor"/></svg></button>
@@ -381,7 +382,7 @@ header{flex:none;background:var(--paper);border-bottom:1px solid var(--line);pos
 <div id="tip"></div>
 <div id="cm"><button></button></div>
 <div id="tp"><span id="tpt"></span><button id="tpa">Add to vocabulary</button></div>
-<div id="sp"><div id="spt" class="res"></div><div class="row ask"><button id="spc">Copy text</button><button id="spg">Read and translate</button></div><div class="row res"><button id="spr">Read again</button><button id="spx">Close</button></div></div>
+<div id="sp"><div id="spt"></div><div class="row"><button id="spr">Read again</button><button id="spx">Close</button></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="drop"><div>Drop an EPUB or PDF to open it</div></div>
 
@@ -1228,7 +1229,7 @@ function place(w,t,el=tip){
  el.style.top=(r.top-el.offsetHeight-6<8?r.bottom+6:r.top-el.offsetHeight-6)+'px';
 }
 rd.addEventListener('mouseover',e=>{
- const w=e.target.closest('.w');if(ptr==='touch'||!w||w===hov||e.buttons||asking())return;hov=w;clearTimeout(ht);
+ const w=e.target.closest('.w');if(ptr==='touch'||copyMode||!w||w===hov)return;hov=w;clearTimeout(ht);
  ht=setTimeout(async()=>{place(w,'…');const t=await translate(w.textContent);
   if(hov===w)place(w,t||'No translation. Check your internet connection.')},200);
 });
@@ -1239,9 +1240,10 @@ rd.addEventListener('pointerdown',e=>{ptr=e.pointerType;touch=ptr!=='mouse'},tru
 rd.addEventListener('click',e=>{
  if(e.target.closest('a'))e.preventDefault();
  const op=e.target.closest('button[data-open]');if(op&&urlDoc&&urlDoc.front){openHeadline(op.dataset.open);return}
- const w=e.target.closest('.w');if(w&&!(ptr==='mouse'&&selText()))pickWord(w); /* selecting a word is not a click on it */
+ const w=e.target.closest('.w');if(w)pickWord(w);
 });
 function pickWord(w){
+ if(copyMode){if(!selText())copyText(w.textContent,'Copied “'+w.textContent+'”');return}
  rd.querySelectorAll('.sel').forEach(x=>x.classList.remove('sel'));w.classList.add('sel');
  speak(w.textContent);if(touch)tapShow(w);
 }
@@ -1737,6 +1739,30 @@ const trainer=(()=>{
  return{open,badge,busy:()=>isOpen()&&view!=='home'&&view!=='stats',refresh:()=>{if(isOpen()&&view==='home')home()}};
 })();
 
+/* ═══ Copy mode ═════════════════════════════════════════════
+   While it is on, selected text and tapped words are only copied: nothing is read aloud or translated.
+   It is off after every start, so that it cannot be left on by mistake */
+let copyMode=false;
+async function copyText(t,msg){
+ try{await navigator.clipboard.writeText(t);toast(msg)}
+ catch(e){
+  /* Chrome only lets a page copy shortly after a tap, and a long press with a finger does not count as one */
+  console.warn('Copy',e);if(!copyMode)return;
+  const b=document.createElement('button');b.id='cpNow';b.textContent='Tap here to copy';
+  b.onclick=async()=>{try{await navigator.clipboard.writeText(t);toast(msg)}catch(x){console.warn('Copy',x);toast('The text could not be copied',5000)}};
+  toast('',15000);$('#toast').append(b);
+ }
+}
+function setCopy(on){
+ copyMode=on;$('#cpBtn').setAttribute('aria-pressed',String(on));
+ clearTimeout(ht);clearTimeout(selT);hov=null;lastSel='';sp.dataset.t='';tp.dataset.w='';
+ for(const e of [tp,sp,tip])e.style.display='none';
+ getSelection().removeAllRanges();
+ if(on&&'speechSynthesis' in window)speechSynthesis.cancel();
+ toast(on?'Copy mode is on. Select text or tap a word to copy it.':'Copy mode is off');
+}
+$('#cpBtn').onclick=()=>setCopy(!copyMode);
+
 /* ═══ Selecting sentences ═══════════════════════════════════ */
 let pressed=false,lastSel='',selT;
 function selText(){
@@ -1755,39 +1781,25 @@ function parts(t){
   l&&l.length+c.length<450?out[out.length-1]=l+' '+c:out.push(c)}
  return out;
 }
-/* A selection first opens a small menu. Nothing is read aloud or translated before that is chosen */
-let selRaw='',selBox=null,held=false;
-const asking=()=>sp.style.display==='block'&&sp.classList.contains('menu');
-function hideSel(){lastSel='';sp.dataset.t='';sp.style.display='none'}
-function evalSel(){
+async function evalSel(){
  const s=getSelection();
  if(s.anchorNode&&sp.contains(s.anchorNode))return;
  const txt=selText();
- if(!txt&&held)return; /* a tap on the popup itself can clear the selection */
- if(!txt){hideSel();return}
+ if(copyMode){if(txt&&txt!==lastSel)copyText(s.toString().trim(),'Text copied');lastSel=txt;return}
+ if(!txt||!/\s/.test(txt)||!/[א-ת]/.test(txt)){lastSel='';sp.dataset.t='';sp.style.display='none';return}
  if(txt===lastSel)return;
- lastSel=txt;held=false;selRaw=s.toString().trim();tp.style.display='none';tip.style.display='none';hov=null;clearTimeout(ht);
- const p=selBox={top:1e9,bottom:0,left:1e9,right:0};
+ lastSel=txt;tp.style.display='none';tip.style.display='none';
+ const p={top:1e9,bottom:0,left:1e9,right:0};
  for(const r of s.getRangeAt(0).getClientRects()){p.top=Math.min(p.top,r.top);p.bottom=Math.max(p.bottom,r.bottom);
   p.left=Math.min(p.left,r.left);p.right=Math.max(p.right,r.right)}
- sp.dataset.t=txt;sp.classList.add('menu');$('#spg').style.display=/[א-ת]/.test(txt)?'':'none';placeSel(p);
-}
-async function readSel(){
- const txt=sp.dataset.t,p=selBox;if(!txt)return;
- sp.classList.remove('menu');$('#spt').textContent='…';placeSel(p);speak(txt);
+ sp.dataset.t=txt;$('#spt').textContent='…';placeSel(p);speak(txt);
  const all=parts(txt),ps=all.slice(0,12),out=[];
  for(const c of ps){
-  const t=await translate(c);if(sp.dataset.t!==txt||asking())return;
+  const t=await translate(c);if(sp.dataset.t!==txt)return;
   out.push(t||'…');$('#spt').textContent=out.join(' ')+(ps.length<all.length?' …':'');placeSel(p);
  }
  if(!out.some(x=>x!=='…'))$('#spt').textContent='No translation. Check your internet connection.';
 }
-async function copySel(){
- try{await navigator.clipboard.writeText(selRaw)}
- catch(e){console.warn('Copy',e);toast('The text could not be copied',5000);return}
- closeSel();toast('Text copied');
-}
-function closeSel(){held=false;hideSel();getSelection().removeAllRanges()}
 const schedSel=()=>{clearTimeout(selT);selT=setTimeout(evalSel,600)};
 document.addEventListener('selectionchange',()=>{if(!pressed)schedSel()});
 document.addEventListener('pointerdown',e=>{pressed=e.pointerType!=='touch'},true);
@@ -1832,15 +1844,8 @@ rd.addEventListener('touchend',e=>{
  const w=p.from.n.parentElement.closest('.w');getSelection().removeAllRanges();if(w)pickWord(w);
 },{passive:false});
 rd.addEventListener('touchcancel',()=>{pen=null});
-sp.addEventListener('pointerdown',()=>{held=true});
-/* A tap elsewhere closes the popup. With a mouse the browser clears the selection, which closes it too */
-document.addEventListener('click',e=>{
- if(sp.style.display!=='block'||sp.contains(e.target))return;
- if(e.pointerType!=='mouse'||!selText())closeSel();
-},true);
-$('#spc').onclick=copySel;$('#spg').onclick=readSel;
 $('#spr').onclick=()=>speak(sp.dataset.t);
-$('#spx').onclick=closeSel;
+$('#spx').onclick=()=>{sp.style.display='none';sp.dataset.t='';getSelection().removeAllRanges()};
 
 /* ═══ Vocabulary ════════════════════════════════════════════ */
 function count(){
@@ -2122,6 +2127,7 @@ document.addEventListener('keydown',e=>{
  else if(k==='v'){$('#vb').click();e.preventDefault()}
  else if(k==='t'){trainer.open();e.preventDefault()}
  else if(k==='s'){speak(sp.dataset.t||lastWord);e.preventDefault()}
+ else if(k==='y'){setCopy(!copyMode);e.preventDefault()}
  else if(k==='o'){pops.open($('#openPop'),$('#openBtn'));e.preventDefault()}
  else if(k==='r'){showRecents();e.preventDefault()}
  else if(e.key==='+'||e.key==='='){$('#fp').click();e.preventDefault()}
