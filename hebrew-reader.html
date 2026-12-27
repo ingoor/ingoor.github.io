@@ -241,6 +241,8 @@ header{flex:none;background:var(--paper);border-bottom:1px solid var(--line);pos
 #spt{max-height:38vh;overflow:auto;font-weight:400}
 #sp .row{margin-top:10px}
 #sp .row button{flex:1;justify-content:center}
+#sp:not(.menu) .ask,#sp.menu .res{display:none}
+#sp.menu .row{margin-top:0}
 #cm{position:fixed;z-index:30;display:none;background:var(--paper);border:1px solid var(--line);border-radius:var(--r);
  box-shadow:0 10px 30px #00000030;padding:5px}
 #cm button{display:block;width:100%;text-align:left;border-color:transparent}
@@ -379,7 +381,7 @@ header{flex:none;background:var(--paper);border-bottom:1px solid var(--line);pos
 <div id="tip"></div>
 <div id="cm"><button></button></div>
 <div id="tp"><span id="tpt"></span><button id="tpa">Add to vocabulary</button></div>
-<div id="sp"><div id="spt"></div><div class="row"><button id="spr">Read again</button><button id="spx">Close</button></div></div>
+<div id="sp"><div id="spt" class="res"></div><div class="row ask"><button id="spc">Copy text</button><button id="spg">Read and translate</button></div><div class="row res"><button id="spr">Read again</button><button id="spx">Close</button></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="drop"><div>Drop an EPUB or PDF to open it</div></div>
 
@@ -1226,7 +1228,7 @@ function place(w,t,el=tip){
  el.style.top=(r.top-el.offsetHeight-6<8?r.bottom+6:r.top-el.offsetHeight-6)+'px';
 }
 rd.addEventListener('mouseover',e=>{
- const w=e.target.closest('.w');if(ptr==='touch'||!w||w===hov)return;hov=w;clearTimeout(ht);
+ const w=e.target.closest('.w');if(ptr==='touch'||!w||w===hov||e.buttons||asking())return;hov=w;clearTimeout(ht);
  ht=setTimeout(async()=>{place(w,'…');const t=await translate(w.textContent);
   if(hov===w)place(w,t||'No translation. Check your internet connection.')},200);
 });
@@ -1237,7 +1239,7 @@ rd.addEventListener('pointerdown',e=>{ptr=e.pointerType;touch=ptr!=='mouse'},tru
 rd.addEventListener('click',e=>{
  if(e.target.closest('a'))e.preventDefault();
  const op=e.target.closest('button[data-open]');if(op&&urlDoc&&urlDoc.front){openHeadline(op.dataset.open);return}
- const w=e.target.closest('.w');if(w)pickWord(w);
+ const w=e.target.closest('.w');if(w&&!(ptr==='mouse'&&selText()))pickWord(w); /* selecting a word is not a click on it */
 });
 function pickWord(w){
  rd.querySelectorAll('.sel').forEach(x=>x.classList.remove('sel'));w.classList.add('sel');
@@ -1753,24 +1755,39 @@ function parts(t){
   l&&l.length+c.length<450?out[out.length-1]=l+' '+c:out.push(c)}
  return out;
 }
-async function evalSel(){
+/* A selection first opens a small menu. Nothing is read aloud or translated before that is chosen */
+let selRaw='',selBox=null,held=false;
+const asking=()=>sp.style.display==='block'&&sp.classList.contains('menu');
+function hideSel(){lastSel='';sp.dataset.t='';sp.style.display='none'}
+function evalSel(){
  const s=getSelection();
  if(s.anchorNode&&sp.contains(s.anchorNode))return;
  const txt=selText();
- if(!txt||!/\s/.test(txt)||!/[א-ת]/.test(txt)){lastSel='';sp.dataset.t='';sp.style.display='none';return}
+ if(!txt&&held)return; /* a tap on the popup itself can clear the selection */
+ if(!txt){hideSel();return}
  if(txt===lastSel)return;
- lastSel=txt;tp.style.display='none';tip.style.display='none';
- const p={top:1e9,bottom:0,left:1e9,right:0};
+ lastSel=txt;held=false;selRaw=s.toString().trim();tp.style.display='none';tip.style.display='none';hov=null;clearTimeout(ht);
+ const p=selBox={top:1e9,bottom:0,left:1e9,right:0};
  for(const r of s.getRangeAt(0).getClientRects()){p.top=Math.min(p.top,r.top);p.bottom=Math.max(p.bottom,r.bottom);
   p.left=Math.min(p.left,r.left);p.right=Math.max(p.right,r.right)}
- sp.dataset.t=txt;$('#spt').textContent='…';placeSel(p);speak(txt);
+ sp.dataset.t=txt;sp.classList.add('menu');$('#spg').style.display=/[א-ת]/.test(txt)?'':'none';placeSel(p);
+}
+async function readSel(){
+ const txt=sp.dataset.t,p=selBox;if(!txt)return;
+ sp.classList.remove('menu');$('#spt').textContent='…';placeSel(p);speak(txt);
  const all=parts(txt),ps=all.slice(0,12),out=[];
  for(const c of ps){
-  const t=await translate(c);if(sp.dataset.t!==txt)return;
+  const t=await translate(c);if(sp.dataset.t!==txt||asking())return;
   out.push(t||'…');$('#spt').textContent=out.join(' ')+(ps.length<all.length?' …':'');placeSel(p);
  }
  if(!out.some(x=>x!=='…'))$('#spt').textContent='No translation. Check your internet connection.';
 }
+async function copySel(){
+ try{await navigator.clipboard.writeText(selRaw)}
+ catch(e){console.warn('Copy',e);toast('The text could not be copied',5000);return}
+ closeSel();toast('Text copied');
+}
+function closeSel(){held=false;hideSel();getSelection().removeAllRanges()}
 const schedSel=()=>{clearTimeout(selT);selT=setTimeout(evalSel,600)};
 document.addEventListener('selectionchange',()=>{if(!pressed)schedSel()});
 document.addEventListener('pointerdown',e=>{pressed=e.pointerType!=='touch'},true);
@@ -1815,8 +1832,15 @@ rd.addEventListener('touchend',e=>{
  const w=p.from.n.parentElement.closest('.w');getSelection().removeAllRanges();if(w)pickWord(w);
 },{passive:false});
 rd.addEventListener('touchcancel',()=>{pen=null});
+sp.addEventListener('pointerdown',()=>{held=true});
+/* A tap elsewhere closes the popup. With a mouse the browser clears the selection, which closes it too */
+document.addEventListener('click',e=>{
+ if(sp.style.display!=='block'||sp.contains(e.target))return;
+ if(e.pointerType!=='mouse'||!selText())closeSel();
+},true);
+$('#spc').onclick=copySel;$('#spg').onclick=readSel;
 $('#spr').onclick=()=>speak(sp.dataset.t);
-$('#spx').onclick=()=>{sp.style.display='none';sp.dataset.t='';getSelection().removeAllRanges()};
+$('#spx').onclick=closeSel;
 
 /* ═══ Vocabulary ════════════════════════════════════════════ */
 function count(){
