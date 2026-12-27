@@ -311,6 +311,11 @@ select { font: inherit; padding: 6px 8px; border-radius: 8px; border: 1px solid 
 output { min-width: 4.5em; font-variant-numeric: tabular-nums; color: var(--subtle); }
 .help { margin: 6px 0 0; font-size: 13px; color: var(--warn-text); background: var(--warn-bg); border: 1px solid var(--warn-border); border-radius: 8px; padding: 8px 10px; }
 .dlg-actions { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+#syncBody input { width: 100%; box-sizing: border-box; font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel); color: var(--text); }
+#syncBody p { margin: 0 0 12px; }
+#syncBody input + .help { margin-top: 8px; }
+#syncBody a { color: var(--accent); }
+.sync-row { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0; }
 
 /* ================= app layout: one screen, no page scroll ================= */
 :root { --veil: rgba(244, 245, 247, .84); --key-h: clamp(26px, 5cqh, 54px); }
@@ -345,6 +350,11 @@ body { width: 100%; height: 100vh; height: 100dvh; overflow: hidden; container-t
 .icon-btn:disabled { opacity: .4; cursor: default; }
 .icon-btn:focus-visible { outline: 3px solid var(--ring); outline-offset: 1px; }
 .icon-btn .ico { width: 20px; height: 20px; }
+/* sync button: a dot shows that the device is connected, or that the last sync failed */
+#syncBtn { position: relative; }
+#syncBtn:not([data-sync="off"])::after { content: ""; position: absolute; right: 5px; bottom: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--st-good); box-shadow: 0 0 0 2px var(--panel); }
+#syncBtn[data-sync="busy"]::after { background: var(--accent); }
+#syncBtn[data-sync="error"]::after { background: var(--st-crit); }
 .icon-btn.small { width: 30px; height: 30px; border-radius: 8px; }
 .icon-btn.small .ico { width: 17px; height: 17px; }
 .icon-btn.round { width: 42px; height: 42px; border-radius: 50%; }
@@ -481,6 +491,7 @@ body { width: 100%; height: 100vh; height: 100dvh; overflow: hidden; container-t
   <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7"/></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3h.393a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z"/></symbol>
   <symbol id="i-landscape" viewBox="0 0 24 24"><rect x="2" y="11" width="20" height="10" rx="2"/><path d="M5 7a6.5 6.5 0 0 1 10.5 -2.5"/><path d="M16 1v4h-4"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M6.657 18c-2.572 0 -4.657 -2.007 -4.657 -4.483c0 -2.475 2.085 -4.482 4.657 -4.482c.393 -1.762 1.794 -3.2 3.675 -3.773c1.88 -.572 3.956 -.193 5.444 1c1.488 1.19 2.162 3.007 1.77 4.769h.99c1.913 0 3.464 1.56 3.464 3.486c0 1.927 -1.551 3.487 -3.465 3.487h-11.878"/></symbol>
   <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4v16l13 -8z"/></symbol>
@@ -510,6 +521,7 @@ body { width: 100%; height: 100vh; height: 100dvh; overflow: hidden; container-t
     </nav>
     <div class="top-btns">
       <button type="button" id="landBtn" class="icon-btn" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-landscape"/></svg></button>
+      <button type="button" id="syncBtn" class="icon-btn" data-sync="off"><svg class="ico" aria-hidden="true"><use href="#i-cloud"/></svg></button>
       <button type="button" id="themeBtn" class="icon-btn"><svg class="ico" aria-hidden="true"><use id="themeIcon" href="#i-moon"/></svg></button>
       <button type="button" id="settingsBtn" class="icon-btn" title="Settings" aria-label="Settings"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg></button>
     </div>
@@ -791,7 +803,7 @@ body { width: 100%; height: 100vh; height: 100dvh; overflow: hidden; container-t
         <button type="button" class="btn danger" id="resetAllStatsBtn">Reset all wrongly typed letter statistics</button>
         <button type="button" class="btn" id="resetCurStatsBtn">Reset all wrongly typed letter statistics for current session</button>
       </div>
-      <p class="note">These statistics, your progress and the Mode are always saved in this browser, independent of &ldquo;Remember settings&rdquo;.</p>
+      <p class="note">These statistics, your progress and the Mode are always saved in this browser, independent of &ldquo;Remember settings&rdquo;. The cloud button at the top shares them between your devices.</p>
     </fieldset>
 
     <fieldset>
@@ -811,6 +823,14 @@ body { width: 100%; height: 100vh; height: 100dvh; overflow: hidden; container-t
       <button type="submit" value="close" class="btn primary">Close</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="syncDlg" aria-labelledby="syncTitle">
+  <div class="dlg">
+    <h2 id="syncTitle">Sync between devices</h2>
+    <div id="syncBody"></div>
+    <div class="dlg-actions"><span></span><button type="button" class="btn" id="syncClose">Close</button></div>
+  </div>
 </dialog>
 
 <script>
@@ -1150,16 +1170,17 @@ function updateStats() {
   $('liveWrong').textContent = state.wrong;
 }
 /* ================= saved sessions ("letters typed wrongly") ================= */
-/* One session = one text. Each saved session: { t, mode, att: {char: tries}, miss: {char: {n, inst: {typed char: n}}} } */
+/* One session = one text. Each saved session: { id, t, mode, att: {char: tries}, miss: {char: {n, inst: {typed char: n}}} } */
 const SESS_KEY = 'hebrew-typing-trainer.sessions.v1';
 const MAX_SESSIONS = 1000;                     // older sessions are merged into one "archive" total
 const emptyAgg = () => ({ att: {}, miss: {}, count: 0 });
 function validSession(s) { return s && typeof s === 'object' && s.att && typeof s.att === 'object' && s.miss && typeof s.miss === 'object'; }
 function validProg(p) { return p && typeof p === 'object' && typeof p.t === 'number' && typeof p.k === 'number' && typeof p.e === 'number'; }
+const newId = prefix => prefix + Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 8);   // the same entry has the same id on all devices
 const sumAtt = s => Object.values(s.att || {}).reduce((a, n) => a + (n || 0), 0);
 const sumMiss = s => Object.values(s.miss || {}).reduce((a, m) => a + ((m && m.n) || 0), 0);
 /* store = { sessions: letter statistics per session, archive, progress: one summary per session, badges: {id: earned time} }
-   progress entry: { t: start, last: last keystroke, k: letters typed, e: wrong, ms: active typing time, done, run: longest run without mistake, len, mode } */
+   progress entry: { id, t: start, last: last keystroke, k: letters typed, e: wrong, ms: active typing time, done, run: longest run without mistake, len, mode } */
 function loadStore() {
   const st = { sessions: [], archive: emptyAgg(), progress: null, badges: {} };
   try {
@@ -1174,12 +1195,24 @@ function loadStore() {
   if (!st.progress) {   // first start of this version: rebuild the history (accuracy only, no speed) from the letter statistics
     st.progress = st.sessions.map(s => ({ t: s.t || 0, last: s.t || 0, k: sumAtt(s), e: sumMiss(s), mode: s.mode || 'manual' })).filter(p => p.k > 0);
   }
+  for (const p of st.progress) if (!p.id) p.id = newId('p');   // entries from before syncing
+  for (const s of st.sessions) if (!s.id) s.id = newId('s');
   return st;
 }
 let store = loadStore();
+/* Another window of the app in this browser has saved: load its results before the next change, and put the session of this window back in. */
+let storeStale = false;
+function adoptStore() {
+  if (!storeStale) return;
+  storeStale = false;
+  store = loadStore();
+  const put = (list, item) => { const i = list.findIndex(x => x.id === item.id); if (i >= 0) list[i] = item; else list.push(item); };
+  if (state.progSaved) put(store.progress, state.prog);
+  if (state.sessionSaved) put(store.sessions, state.session);
+}
 let saveTimer = 0;
 function saveStore(now) {
-  const write = () => { saveTimer = 0; try { localStorage.setItem(SESS_KEY, JSON.stringify(store)); } catch (_) { /* storage full or blocked */ } };
+  const write = () => { saveTimer = 0; adoptStore(); Sync.note(); try { localStorage.setItem(SESS_KEY, JSON.stringify(store)); } catch (_) { /* storage full or blocked */ } };
   if (now) { clearTimeout(saveTimer); write(); }
   else if (!saveTimer) saveTimer = setTimeout(write, 800);
 }
@@ -1191,10 +1224,13 @@ function mergeInto(agg, s) {
     for (const [t, k] of Object.entries(m.inst || {})) a.inst[t] = (a.inst[t] || 0) + k;
   }
 }
+function trimSessions() {
+  while (store.sessions.length > MAX_SESSIONS) { mergeInto(store.archive, store.sessions.shift()); store.archive.count++; }
+}
 const MAX_PROGRESS = 5000;
-const newProgEntry = () => ({ t: Date.now(), last: Date.now(), k: 0, e: 0, ms: 0, done: false, run: 0, len: state.targets.length, mode: state.mode });
+const newProgEntry = () => ({ id: newId('p'), t: Date.now(), last: Date.now(), k: 0, e: 0, ms: 0, done: false, run: 0, len: state.targets.length, mode: state.mode });
 function startNewSession() {
-  state.session = { t: Date.now(), mode: state.mode, att: {}, miss: {} };
+  state.session = { id: newId('s'), t: Date.now(), mode: state.mode, att: {}, miss: {} };
   state.sessionSaved = false;
   state.prog = newProgEntry();
   state.progSaved = false; state.curRun = 0; state.sessMsBase = 0;
@@ -1214,7 +1250,7 @@ function noteAttempt(expected, typedCh, ok) {
   if (!state.sessionSaved) {                   // a session is saved once it has its first keystroke
     store.sessions.push(s);
     state.sessionSaved = true;
-    while (store.sessions.length > MAX_SESSIONS) { mergeInto(store.archive, store.sessions.shift()); store.archive.count++; }
+    trimSessions();
   }
   const p = state.prog;
   p.k++; if (!ok) p.e++;
@@ -1231,8 +1267,9 @@ function noteAttempt(expected, typedCh, ok) {
   saveStore();
 }
 function resetCurrentSessionStats() {
+  adoptStore();
   const s = state.session, i = store.sessions.indexOf(s);
-  if (i >= 0) store.sessions.splice(i, 1);
+  if (i >= 0) { store.sessions.splice(i, 1); Sync.emptied(s); }
   s.att = {}; s.miss = {};
   state.sessionSaved = false;
   state.missedDirty = true;
@@ -1241,18 +1278,22 @@ function resetCurrentSessionStats() {
   updateHeatmap();
 }
 function resetAllStats() {
+  adoptStore();
   store.sessions = []; store.archive = emptyAgg();
   state.session.att = {}; state.session.miss = {};
   state.sessionSaved = false;
   state.missedDirty = true;
+  Sync.wiped('l');
   saveStore(true);
   renderMissed();
   updateHeatmap();
 }
 function resetAllProgress() {
+  adoptStore();
   store.progress = []; store.badges = {};
   state.prog = newProgEntry();
   state.progSaved = false; state.curRun = 0; state.sessMsBase = -elapsed();
+  Sync.wiped('p');
   saveStore(true);
   renderProgress({ silent: true });
 }
@@ -3120,7 +3161,7 @@ origEl.addEventListener('drop', e => {
 
 /* Paste: always replaces the original text and restarts; never allowed into the typed field */
 document.addEventListener('paste', e => {
-  if (dlg.open) return;
+  if (dlg.open || $('syncDlg').open) return;
   /* Decide by the focused element: Chromium aims clipboard events at the selection, which may still sit in the typed field. */
   const a = document.activeElement;
   if (a === typedEl) { e.preventDefault(); hint('Pasting into “Manually Typed Text” is not allowed. Type it yourself.', true); return; }
@@ -3506,7 +3547,7 @@ function shouldRouteToTyped(e) {
 }
 document.addEventListener('keydown', e => {
   if (e.key === 'Shift') kbEl.classList.add('shifted');
-  if (dlg.open) return;                          // Esc closes the dialog natively
+  if (dlg.open || $('syncDlg').open) return;                          // Esc closes the dialog natively
   // shortcuts: Esc = pause/resume, Ctrl+Enter = restart (new words in Auto Suggest)
   if (e.key === 'Escape' && !e.repeat) { if (state.timer.started && !state.complete) { e.preventDefault(); togglePause(); } return; }
   if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.altKey) { e.preventDefault(); doRestart(); return; }
@@ -3568,6 +3609,7 @@ pauseBtn.addEventListener('click', togglePause);
 $('voiceNoticeClose').addEventListener('click', () => { noticeDismissed = true; updateVoiceNotice(); });
 
 /* ================= settings dialog ================= */
+const everywhere = () => (Sync.connected() ? ' They are also deleted in the Google Sheet and on your other connected devices.' : '');
 function syncSettingsUI() {
   for (const el of dlg.querySelectorAll('[data-setting]')) {
     const k = el.dataset.setting;
@@ -3632,12 +3674,12 @@ $('resetSettingsBtn').addEventListener('click', () => {
   hint('Settings reset to defaults.');
 });
 $('resetAllStatsBtn').addEventListener('click', () => {
-  if (!window.confirm('Delete the “Letters typed wrongly” statistics of all sessions? This cannot be undone.')) return;
+  if (!window.confirm('Delete the “Letters typed wrongly” statistics of all sessions? This cannot be undone.' + everywhere())) return;
   resetAllStats();
   hint('All wrongly typed letter statistics were deleted.');
 });
 $('resetProgressBtn').addEventListener('click', () => {
-  if (!window.confirm('Delete all progress (rating, graph, records, streak, badges and totals)? This cannot be undone. The letter statistics are kept.')) return;
+  if (!window.confirm('Delete all progress (rating, graph, records, streak, badges and totals)? This cannot be undone. The letter statistics are kept.' + everywhere())) return;
   resetAllProgress();
   hint('All progress was deleted.');
 });
@@ -3647,6 +3689,316 @@ $('resetCurStatsBtn').addEventListener('click', () => {
 });
 $('testVoiceBtn').addEventListener('click', () => Speech.say('שָׁלוֹם! זֶה מִבְחַן קוֹל.'));
 dlg.addEventListener('close', () => { if (currentTab !== 'practice') return; if (state.targets.length) focusTyped(); else origEl.focus(); });
+
+/* ================= sync between devices =================
+   The central copy is a Google Sheet. A small script inside that sheet merges the results of all devices
+   (source and setup: folder hebrew-typing-trainer-google-sheet in the repo).
+   Kinds: p = progress entries, l = letter statistics, b = badges. An entry is only ever changed by the device that made it,
+   so merging means: keep every entry once, by its id. A badge keeps its earliest date.
+   SYNC_KEY holds the connection and what is still to be sent: { id, key: script address and secret key, uid, rev: sheet and last state seen,
+   d: {kind: {entry id: changed}} to be sent, x: {letter entry id: start} emptied, wipe: {kind: time} "reset all" to be sent, w: {kind: rev} last reset seen,
+   kb: badge dates known to be marked, arc: old letter totals of this device to be sent, … }
+   The address and key are secret: they never belong in this file or in the repo. */
+const Sync = (() => {
+  const SYNC_KEY = 'hebrew-typing-trainer.sync.v1', DEVICE_KEY = 'hebrew-typing-trainer.device.v1', APP_ID = 'hebrew-typing-trainer';
+  const APP_URL = 'https://ingoor.github.io/hebrew-typing-trainer.html';
+  const HELP_URL = 'https://github.com/ingoor/ingoor.github.io/tree/main/hebrew-typing-trainer-google-sheet#readme';
+  const LINK = /#sync=([\w-]{20,200})\.(\w{16,100})\s*$/;
+  const MIN = 60000, DAY = 86400000;
+  const box = $('syncDlg'), body = $('syncBody'), btn = $('syncBtn');
+  let z = null, timer = 0, due = 0, running = false, again = '', wait = MIN, offer = '', seen = { p: '', l: '' }, deviceName = '';
+
+  function load() {
+    z = null;
+    try { const o = JSON.parse(localStorage.getItem(SYNC_KEY) || 'null'); if (o && o.id && o.key && o.d) z = o; } catch (_) { /* unreadable: not connected */ }
+  }
+  function keep() { if (z) try { localStorage.setItem(SYNC_KEY, JSON.stringify(z)); } catch (_) { /* storage full or blocked */ } }
+  function device() {
+    try { deviceName = deviceName || localStorage.getItem(DEVICE_KEY) || ''; } catch (_) { /* storage blocked */ }
+    if (!deviceName) {
+      const u = navigator.userAgent;
+      deviceName = (/Android/.test(u) ? 'Android' : /iPhone|iPad/.test(u) ? 'iOS' : /Windows/.test(u) ? 'Windows' : /CrOS/.test(u) ? 'Chromebook' : /Mac/.test(u) ? 'Mac' : 'Computer') + '-' + newId('').slice(0, 6);
+      try { localStorage.setItem(DEVICE_KEY, deviceName); } catch (_) { /* storage blocked */ }
+    }
+    return deviceName;
+  }
+  const todo = () => (z ? Object.values(z.d).reduce((n, o) => n + Object.keys(o).length, 0) + Object.keys(z.wipe).length : 0);
+  function mark(kind, id) { z.lu = Math.max(Date.now() + z.off, z.lu + 1); z.d[kind][id] = z.lu; }
+
+  /* Called before every save: compares with the last known state, so the rest of the app does not have to report changes */
+  function note() {
+    if (!z) return;
+    let hit = false;
+    if (state.progSaved) {
+      const s = JSON.stringify(state.prog);
+      if (s !== seen.p) { seen.p = s; mark('p', state.prog.id); hit = true; }
+    }
+    if (state.sessionSaved) {
+      const s = JSON.stringify(state.session);
+      if (s !== seen.l) { seen.l = s; mark('l', state.session.id); delete z.x[state.session.id]; hit = true; }
+    }
+    for (const [id, t] of Object.entries(store.badges)) if (z.kb[id] !== t) { z.kb[id] = t; mark('b', id); hit = true; }
+    if (hit) { keep(); kick(state.complete ? 1500 : MIN); }
+  }
+  /* The letter statistics of one session were reset */
+  function emptied(s) {
+    if (!z) return;
+    z.x[s.id] = s.t || 1; seen.l = ''; mark('l', s.id); keep(); kick(1500);
+  }
+  /* "Reset all" was pressed: p = progress and badges, l = letter statistics */
+  function wiped(kind) {
+    if (!z) return;
+    z.wipe[kind] = Date.now(); z.d[kind] = {}; seen[kind] = '';
+    if (kind === 'p') { z.d.b = {}; z.kb = {}; } else { z.x = {}; z.arc = null; }
+    keep(); kick(0);
+  }
+
+  function kick(ms) {
+    if (!z) return;
+    const at = Date.now() + ms;
+    if (timer && due <= at) return;
+    clearTimeout(timer); due = at;
+    timer = setTimeout(() => { timer = 0; run(); }, ms);
+  }
+
+  function outgoing() {
+    const lists = { p: new Map(store.progress.map(x => [x.id, x])), l: new Map(store.sessions.map(x => [x.id, x])) }, out = { p: [], l: [], b: [] };
+    for (const kind of ['p', 'l', 'b']) for (const [id, u] of Object.entries(z.d[kind])) {
+      let d;
+      if (kind === 'b') d = store.badges[id] && { t: store.badges[id], name: (BADGES.find(b => b.id === id) || { name: id }).name };
+      else if (kind === 'l' && z.x[id]) d = { t: z.x[id], att: {}, miss: {} };
+      else if (z.arc && z.arc.id === id) d = z.arc;
+      else d = lists[kind].get(id);
+      if (d) out[kind].push({ id, u, d: { ...d, id: undefined } }); else delete z.d[kind][id];
+    }
+    return out;
+  }
+
+  async function run(full) {
+    if (!z) return;
+    if (running) { again = full ? 'full' : again || 'yes'; return; }
+    running = true; clearTimeout(timer); timer = 0;
+    const my = z, t0 = Date.now();
+    try {
+      adoptStore();
+      full = full || !z.rev || t0 - (z.fullAt || 0) > DAY;
+      const items = outgoing(), sent = JSON.parse(JSON.stringify({ d: z.d, wipe: z.wipe }));
+      paint();
+      const data = JSON.stringify({ app: APP_ID, key: z.key, dev: device(), uid: z.uid, since: full ? 0 : z.rev, w: z.w, wipe: sent.wipe, items });
+      const r = await fetch('https://script.google.com/macros/s/' + z.id + '/exec', {
+        method: 'POST', body: data, credentials: 'omit', keepalive: new Blob([data]).size < 60000,
+        signal: AbortSignal.timeout ? AbortSignal.timeout(MIN) : undefined
+      });
+      let j;
+      try { j = await r.json(); } catch (e) {
+        if (e.name !== 'SyntaxError') throw e;
+        throw new Error('Google did not give the expected answer. Check that the web app is deployed with access for “Anyone”.');
+      }
+      if (z !== my) return;
+      if (!j || !j.ok) throw new Error(j && j.error === 'key' ? 'The sheet refused the secret key. Connect again with a new link.'
+        : j && j.error === 'busy' ? 'The sheet is busy. The app tries again by itself.'
+        : 'The script in the sheet reported a problem' + (j && j.message ? ': ' + j.message : '.'));
+      if (j.app !== APP_ID) throw new Error('This link belongs to the sheet of a different app. Connect again with the link of the typing trainer’s own sheet.');
+      const off = j.now - (t0 + Date.now()) / 2;
+      z.off = Math.abs(off) > 10000 ? Math.round(off) : 0;
+      apply(j, sent);
+      z.at = Date.now(); z.err = ''; wait = MIN;
+      if (/^https:\/\/docs\.google\.com\//.test(j.url)) z.url = j.url;
+      if (todo()) kick(MIN);
+    } catch (e) {
+      if (z !== my) return;
+      z.err = !navigator.onLine || ['TypeError', 'TimeoutError', 'AbortError'].includes(e.name) ? 'No connection. The app tries again by itself.' : e.message;
+      kick(wait); wait = Math.min(wait * 2, 15 * MIN);
+    } finally {
+      running = false;
+      if (z === my) keep();
+      paint();
+      if (again) { const f = again === 'full'; again = ''; run(f); }
+    }
+  }
+
+  const validMiss = m => m && typeof m === 'object' && typeof m.n === 'number' && m.inst && typeof m.inst === 'object';
+  function received(list, valid) {
+    const got = new Map();
+    for (const i of Array.isArray(list) ? list : []) if (i && typeof i.id === 'string' && i.d && typeof i.d.t === 'number' && valid(i.d)) got.set(i.id, { ...i.d, id: i.id });
+    return got;
+  }
+
+  function apply(j, sent) {
+    adoptStore();                                             // another window of the app may have saved in the meantime
+    for (const kind of ['p', 'l', 'b']) for (const [id, u] of Object.entries(sent.d[kind])) if (z.d[kind][id] === u) {
+      delete z.d[kind][id];
+      if (kind === 'l') { delete z.x[id]; if (z.arc && z.arc.id === id) z.arc = null; }
+    }
+    for (const k of ['p', 'l']) if (z.wipe[k] && z.wipe[k] === sent.wipe[k]) delete z.wipe[k];
+
+    let needFull = false;
+    const known = z.uid === j.uid;
+    const resetElsewhere = (kind, t) => known && j.wipe[kind].rev > (z.w[kind] || 0) && t <= j.wipe[kind].t;
+    const resetHere = (kind, t) => z.wipe[kind] && t <= z.wipe[kind];   // pressed while the answer was on its way
+    const live = { p: state.progSaved ? state.prog.id : '', l: state.sessionSaved ? state.session.id : '' };
+    let hit = false;
+    const merge = (kind, list, got) => {
+      const all = new Map(list.map(x => [x.id, x]));
+      /* Missing in the sheet: deleted by a reset on another device, or removed from the sheet by hand (then it is put back) */
+      if (j.full) for (const x of list) if (!got.has(x.id) && !z.d[kind][x.id]) {
+        if (x.id !== live[kind] && resetElsewhere(kind, x.t)) { all.delete(x.id); hit = true; } else mark(kind, x.id);
+      }
+      for (const [id, x] of got) {
+        if (id === live[kind] || z.d[kind][id] || resetHere(kind, x.t)) continue;
+        if (kind === 'l' && !Object.keys(x.att).length) { if (all.delete(id)) hit = true; continue; }
+        const had = all.get(id);
+        if (!had || JSON.stringify(had) !== JSON.stringify(x)) hit = true;
+        all.set(id, x);
+      }
+      return [...all.values()].sort((a, b) => a.t - b.t);
+    };
+
+    store.progress = merge('p', store.progress, received(j.items.p, validProg)).slice(-MAX_PROGRESS);
+
+    /* Letter statistics: only the newest sessions are kept one by one, older ones are added up in the archive.
+       The archive is rebuilt from the sheet, so that no session is counted twice. */
+    const letters = received(j.items.l, d => validSession(d) && Object.values(d.miss).every(validMiss));
+    const olds = [...letters.values()].filter(x => x.count);
+    for (const x of olds) letters.delete(x.id);
+    if (j.full) {
+      const a = store.archive;
+      if (a.count && a.uid !== j.uid && !z.arc) {              // totals from before this device was connected
+        z.arc = { id: newId('archive-'), t: 0, count: a.count, att: a.att, miss: a.miss };
+        mark('l', z.arc.id);
+      }
+      store.archive = emptyAgg();
+      for (const x of z.arc ? [...olds, z.arc] : olds) if (!resetHere('l', 0)) { mergeInto(store.archive, x); store.archive.count += x.count; }
+      if (olds.length) hit = true;
+    } else if (store.archive.count || olds.length) {
+      const first = store.sessions.length ? store.sessions[0].t : 0, have = new Set(store.sessions.map(x => x.id));
+      const late = [...letters.values()].filter(x => !have.has(x.id) && x.t < first);
+      if (olds.length || late.length) { for (const x of late) letters.delete(x.id); again = 'full'; needFull = true; }
+    }
+    store.archive.uid = j.uid;
+    store.sessions = merge('l', store.sessions, letters);
+    trimSessions();
+
+    const badges = received(j.items.b, d => d.t > 0);
+    if (j.full) for (const [id, t] of Object.entries(store.badges)) if (!badges.has(id) && !z.d.b[id]) {
+      if (resetElsewhere('p', t)) { delete store.badges[id]; delete z.kb[id]; hit = true; } else mark('b', id);
+    }
+    for (const [id, x] of badges) {
+      if (z.d.b[id] || resetHere('p', x.t)) continue;
+      if (store.badges[id] !== x.t) hit = true;
+      store.badges[id] = z.kb[id] = x.t;
+    }
+
+    z.uid = j.uid; z.rev = j.rev; z.w = { p: j.wipe.p.rev, l: j.wipe.l.rev };
+    if (j.full) z.fullAt = Date.now(); else if (needFull) z.fullAt = 0;
+    if (!hit) { saveStore(true); return; }
+    state.missedDirty = true;
+    renderMissed();
+    updateHeatmap();
+    const res = renderProgress({ silent: true });              // the results of all devices together can earn a badge
+    if (res.fresh.length) hint('\u{1F3C5} Badge earned: ' + res.fresh.map(b => b.name).join(', '));
+    saveStore(true);
+  }
+
+  /* ---------- connecting ---------- */
+  function connect(id, key) {
+    z = { id, key, uid: '', rev: 0, w: {}, wipe: {}, d: { p: {}, l: {}, b: {} }, x: {}, kb: {}, arc: null, lu: 0, off: 0, at: 0, fullAt: 0, err: '' };
+    seen = { p: '', l: '' };
+    for (const p of store.progress) z.d.p[p.id] = tsOf(p) || 1;
+    for (const s of store.sessions) z.d.l[s.id] = s.t || 1;
+    keep();
+    saveStore(true);
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    run(true);
+  }
+  function disconnect() {
+    if (!window.confirm((todo() ? 'Some results have not been sent yet. ' : '') + 'Disconnect this device? The results stay on this device, and the sheet stays as it is.')) return;
+    z = null; clearTimeout(timer); timer = 0;
+    try { localStorage.removeItem(SYNC_KEY); } catch (_) { /* storage blocked */ }
+    paint();
+  }
+
+  /* ---------- window and button ---------- */
+  const when = t => new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  function button(text, onclick, cls) { const b = mk('button', 'btn' + (cls ? ' ' + cls : ''), text); b.type = 'button'; b.addEventListener('click', onclick); return b; }
+  function row(...items) { const d = mk('div', 'sync-row'); d.append(...items); return d; }
+  function paint() {
+    btn.dataset.sync = !z ? 'off' : z.err ? 'error' : running ? 'busy' : 'on';
+    btn.title = !z ? 'Share your results between your devices' : z.err ? 'Sync: ' + z.err : z.at ? 'Synced ' + when(z.at) : 'Syncing…';
+    btn.setAttribute('aria-label', btn.title);
+    if (!box.open) return;
+    if (!z || offer) {
+      if ($('syncIn') && !offer) return;                       // do not disturb typing
+      const input = mk('input'), message = mk('p', 'help');
+      input.type = 'text'; input.id = 'syncIn'; input.value = offer; input.placeholder = APP_URL + '#sync=…';
+      input.autocomplete = 'off'; input.spellcheck = false; input.setAttribute('aria-label', 'Connection link');
+      message.hidden = true; message.setAttribute('role', 'alert');
+      const go = () => {
+        const m = input.value.match(LINK);
+        if (!m) { message.textContent = 'This is not a connection link. Copy the whole link from the tab “Connect” of your sheet.'; message.hidden = false; return; }
+        body.replaceChildren(); connect(m[1], m[2]); paint();
+      };
+      input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+      const foot = mk('p', 'note', 'You find the link in the tab “Connect” of your sheet. '), help = mk('a', null, 'How to set up the sheet');
+      help.href = HELP_URL; help.target = '_blank'; help.rel = 'noopener';
+      foot.append(help);
+      body.replaceChildren(
+        mk('p', null, offer
+          ? (z ? 'This link connects the device to a different sheet.' : 'Connect this device to your Google Sheet?') + ' The results on this device are added to those in the sheet. Continue only if the link comes from your own sheet.'
+          : 'Keep statistics, progress and badges together for all your devices, in a Google Sheet of yours. The results on this device are added to it. Nothing is replaced.'),
+        input, message, row(button('Connect', go, 'primary'), button('Cancel', () => box.close())), foot);
+      offer = '';
+      return;
+    }
+    const n = todo(), now = button('Sync now', () => run(true), 'primary');
+    now.disabled = running;
+    const buttons = [now];
+    if (z.url) buttons.push(button('Open the sheet', () => window.open(z.url, '_blank', 'noopener')));
+    buttons.push(button('Copy link for another device', copy), button('Disconnect', disconnect));
+    body.replaceChildren(
+      mk('p', z.err ? 'help' : null, running ? 'Syncing…' : z.err || 'This device is connected.'),
+      mk('p', 'note', (z.at ? `Last synced ${when(z.at)}.` : 'Not synced yet.') + (n ? ` ${n} change${n === 1 ? ' is' : 's are'} waiting to be sent.` : '') +
+        ` Sessions in total: ${num(store.progress.length)}.`),
+      row(...buttons),
+      mk('p', 'note', 'Open the copied link on the other device. Keep it private: whoever has it can read and change your results.'));
+  }
+  async function copy() {
+    const link = APP_URL + '#sync=' + z.id + '.' + z.key;
+    try { await navigator.clipboard.writeText(link); this.textContent = 'Link copied'; }
+    catch (_) { const i = mk('input'); i.type = 'text'; i.readOnly = true; i.value = link; i.setAttribute('aria-label', 'Connection link'); body.append(i); i.select(); }
+  }
+  function show() { Speech.stopAll(); if (state.timer.running) togglePause(); body.replaceChildren(); if (!box.open) box.showModal(); paint(); }
+  btn.addEventListener('mousedown', e => e.preventDefault());
+  btn.addEventListener('click', show);
+  $('syncClose').addEventListener('click', () => box.close());
+  box.addEventListener('close', () => { if (currentTab !== 'practice') return; if (state.targets.length) focusTyped(); else origEl.focus(); });
+
+  /* A connection link was opened. The secret leaves the address bar at once, and nothing happens without a click on Connect. */
+  function fromLink() {
+    const m = location.hash.match(LINK);
+    if (!m) return;
+    history.replaceState(history.state, '', location.pathname + location.search);
+    if (z && z.id === m[1] && z.key === m[2]) { run(); hint('This device is already connected.'); return; }
+    offer = APP_URL + m[0].trim(); show();
+  }
+
+  function start() {
+    load(); paint(); fromLink(); run();
+    window.addEventListener('hashchange', fromLink);
+    window.addEventListener('online', () => run());
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { saveStore(true); if (todo()) run(); return; }
+      if (storeStale) { adoptStore(); state.missedDirty = true; renderMissed(); updateHeatmap(); renderProgress({ silent: true }); }
+      if (z && (todo() || Date.now() - z.at > MIN)) run();
+    });
+    /* The app can be open twice in one browser: take over what the other window saved */
+    window.addEventListener('storage', e => {
+      if (e.key === SESS_KEY) storeStale = true;
+      if (e.key === SYNC_KEY) { const had = z; load(); if (had && z && running && had.id === z.id && had.key === z.key) { Object.assign(had, z); z = had; } paint(); }
+    });
+  }
+  return { note, emptied, wiped, start, connected: () => !!z };
+})();
 
 /* ================= start ================= */
 let tickCount = 0;
@@ -3674,6 +4026,8 @@ if (state.mode === 'auto') loadGenerated();
 else { setOriginalText(''); restart(); }
 showTab('practice');
 state.booting = false;
+saveStore(true);
+Sync.start();
 })();
 </script>
 </body>
