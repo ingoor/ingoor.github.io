@@ -1043,7 +1043,7 @@ const state = {
   wrong: 0, correctLetters: 0, correctWords: 0, complete: false, locked: false, lastHl: -1,
   mode: 'manual', session: null, sessionSaved: false, missedDirty: true,
   prog: null, progSaved: false, curRun: 0, sessMsBase: 0, goalWasReached: null, booting: true,
-  timer: { started: false, running: false, paused: false, acc: 0, since: 0 }
+  timer: { started: false, running: false, paused: false, acc: 0, since: 0, active: 0 }
 };
 let origSpans = [], origEnd = null, typedSpans = [], typedEnd = null;
 
@@ -1109,16 +1109,22 @@ function highlightIndex() {
 }
 
 /* ================= timer ================= */
-const elapsed = () => state.timer.acc + (state.timer.running ? performance.now() - state.timer.since : 0);
+/* Without a key for IDLE_MS nobody is typing: the timer stops, and the time since the last key does not count. */
+const IDLE_MS = 30000;
+const isIdle = () => state.timer.running && performance.now() - state.timer.active > IDLE_MS;
+const runningTime = () => (isIdle() ? state.timer.active : performance.now()) - state.timer.since;
+const elapsed = () => state.timer.acc + (state.timer.running ? runningTime() : 0);
+function timerTouch() { if (state.timer.running && !isIdle()) state.timer.active = performance.now(); }   // a key that does not start the timer
 function timerStartOrResume() {
   const t = state.timer;
   if (state.complete) return;
-  t.started = true; t.paused = false;
-  if (!t.running) { t.running = true; t.since = performance.now(); }
+  if (isIdle()) timerStop();
+  t.started = true; t.paused = false; t.active = performance.now();
+  if (!t.running) { t.running = true; t.since = t.active; }
 }
-function timerStop() { const t = state.timer; if (t.running) { t.acc += performance.now() - t.since; t.running = false; } }
+function timerStop() { const t = state.timer; if (t.running) { t.acc += runningTime(); t.running = false; } }
 function timerPause() { timerStop(); state.timer.paused = true; }
-function timerReset() { state.timer = { started: false, running: false, paused: false, acc: 0, since: 0 }; }
+function timerReset() { state.timer = { started: false, running: false, paused: false, acc: 0, since: 0, active: 0 }; }
 
 function updateTimerUI() {
   const t = state.timer;
@@ -3040,6 +3046,7 @@ function onTypedKeyDown(e) {
 
 function typeChar(ch, code) {
   const T = state.targets;
+  timerTouch();
   if (!T.length) { flashKey(code, 'neutral'); hint('Paste a Hebrew text into “Original Hebrew Text” first.', true); return; }
   const a = state.selStart, b = state.selEnd;
   if (a === b && a > 0 && !state.ok[a - 1]) {
@@ -3082,6 +3089,7 @@ function typeChar(ch, code) {
 }
 
 function deleteTyped(type) {
+  timerTouch();
   const t = state.typed;
   let a = state.selStart, b = state.selEnd;
   if (a === b) {
@@ -4019,8 +4027,11 @@ const Sync = (() => {
     offer = APP_URL + m[0].trim(); show();
   }
 
-  function start() {
-    load(); paint(); fromLink(); run();
+  /* corrected: ids of progress entries that were changed while the app started */
+  function start(corrected) {
+    load();
+    if (z && corrected.length) { for (const id of corrected) mark('p', id); keep(); }
+    paint(); fromLink(); run();
     window.addEventListener('hashchange', fromLink);
     window.addEventListener('online', () => run());
     document.addEventListener('visibilitychange', () => {
@@ -4041,9 +4052,11 @@ const Sync = (() => {
 let tickCount = 0;
 setInterval(() => {
   if (!state.timer.running) return;
+  const idle = isIdle();
+  if (idle) { timerStop(); hint(`Timer stopped: no typing for ${IDLE_MS / 1000} seconds. It continues when you type.`); }
   updateTimerUI(); updateStats();
   if (state.progSaved) { syncSessionTime(); saveStore(); }
-  if (++tickCount % 20 === 0) renderProgress();   // every 5 s: goal, totals, badges
+  if (++tickCount % 20 === 0 || idle) renderProgress();   // every 5 s: goal, totals, badges
 }, 250);
 if (hasSpeech) {
   try { speechSynthesis.addEventListener('voiceschanged', onVoices); } catch (_) { speechSynthesis.onvoiceschanged = onVoices; }
@@ -4063,8 +4076,13 @@ if (state.mode === 'auto') loadGenerated();
 else { setOriginalText(''); restart(); }
 showTab('practice');
 state.booting = false;
+/* Before December 2026 the timer ran on when nobody was typing. Take out what was counted after the last key of a session.
+   Each device corrects its own sessions and sends them to the others. */
+const corrected = store.progress.filter(p => p.ms && p.last && p.t && (!p.dev || p.dev === thisDevice()) && p.ms > p.last - p.t + IDLE_MS + 1000);
+for (const p of corrected) p.ms = Math.max(0, p.last - p.t);
+if (corrected.length) renderProgress({ silent: true });
 saveStore(true);
-Sync.start();
+Sync.start(corrected.map(p => p.id));
 })();
 </script>
 </body>
