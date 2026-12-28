@@ -245,6 +245,7 @@ header{flex:none;background:var(--paper);border-bottom:1px solid var(--line);pos
 #cm{position:fixed;z-index:30;display:none;background:var(--paper);border:1px solid var(--line);border-radius:var(--r);
  box-shadow:0 10px 30px #00000030;padding:5px}
 #cm button{display:block;width:100%;text-align:left;border-color:transparent}
+#toast .go{display:block;margin-top:8px}
 #toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:44;display:none;max-width:min(520px,92vw);
  background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:var(--r);box-shadow:0 8px 24px #00000035;text-align:center}
 #drop{position:fixed;inset:0;z-index:48;display:none;place-items:center;background:color-mix(in srgb,var(--bg) 70%,transparent);
@@ -451,6 +452,8 @@ let fs=+ls.get('hfs')||24, rate=+ls.get('hrate')||0.8;
 const rv={},tc_={};
 
 function toast(m,ms=3000){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',ms)}
+function toastButton(m,label,go){toast(m,20000);const b=document.createElement('button');b.className='go';b.textContent=label;
+ b.onclick=()=>{$('#toast').style.display='none';go()};$('#toast').append(b)}
 
 /* ═══ Theme, text size, speech speed ════════════════════════ */
 function applyTheme(v){const r=document.documentElement;v==='system'?r.removeAttribute('data-theme'):r.dataset.theme=v;ls.set('ht',v);
@@ -573,11 +576,19 @@ function showError(msg,retry){
 
 /* ═══ Recent texts and files ════════════════════════════════
    The list with reading positions is in localStorage 'hrec', newest first. The content of each item is in
-   IndexedDB under 'r:'+id: {blob} for a file, {html} for pasted text, {title,html,front} for a web page. */
+   IndexedDB under 'r:'+id: {blob} for a file, {html} for pasted text, {title,html,front} for a web page.
+   Fields: i,f section and place in it · n number of sections · at when opened · pu when read at that place.
+   For sync: front page of headlines · away its content is not on this device yet · fc version of the file in Drive (0 none) ·
+   cu version of a web page on this device. */
 const RECENT_MAX=20,KINDS={epub:'EPUB',pdf:'PDF',url:'Web page',paste:'Pasted text'};
 let recId=null; /* the item being read */
 const recents=()=>{try{return JSON.parse(ls.get('hrec'))||[]}catch(e){return[]}};
-const setRecents=l=>ls.set('hrec',JSON.stringify(l));
+const setRecents=l=>{ls.set('hrec',JSON.stringify(l));sync.texts()};
+const lastRead=e=>Math.max(e.at||0,e.pu||0);
+/* acted: the reader did something since the text was opened. Only then a new position counts as reading,
+   because the page also moves by itself, for example when pictures arrive. */
+let acted=false,reopening=false;
+for(const t of ['wheel','pointerdown','touchstart','keydown'])addEventListener(t,()=>{acted=true},{capture:true,passive:true});
 const fileId=(name,f)=>'f:'+f.size+':'+name;
 const pasteId=html=>{let h=0;for(let i=0;i<html.length;i++)h=Math.imul(h,31)+html.charCodeAt(i)|0;return'p:'+html.length+':'+h};
 function pasteTitle(html){
@@ -587,8 +598,10 @@ function pasteTitle(html){
 /* Puts the item at the top of the list. data is its content, or null when that is stored already */
 function remember(item,data){
  clearTimeout(st);savePos(); /* the text still on screen belongs to the previous item */
- const l=recents(),e={i:0,f:0,...l.find(x=>x.id===item.id),...item,at:Date.now()};
- const all=[e,...l.filter(x=>x.id!==e.id)];
+ const l=recents(),old=l.find(x=>x.id===item.id),now=sync.now()+1, /* later than the place just saved */
+  e={i:0,f:0,...old,...item,at:reopening&&old?old.at:now};
+ if(data){delete e.away;if(e.kind==='url'&&!e.front)e.cu=now}
+ const all=reopening&&old?l.map(x=>x===old?e:x):[e,...l.filter(x=>x.id!==e.id)];
  setRecents(all.slice(0,RECENT_MAX));recId=e.id;
  for(const x of all.slice(RECENT_MAX))idb(true,'r:'+x.id).catch(()=>{});
  if(!data)return;
@@ -597,11 +610,17 @@ function remember(item,data){
   if(e.kind==='url')return; /* can be fetched again */
   setRecents(recents().filter(y=>y.id!==e.id));toast('Could not save a copy, so this will not be in the recent list',5000)});
 }
-function forget(id){setRecents(recents().filter(x=>x.id!==id));return idb(true,'r:'+id).catch(()=>{})}
+function forget(id){sync.removed(id);setRecents(recents().filter(x=>x.id!==id));return idb(true,'r:'+id).catch(()=>{})}
 /* Articles open from the saved copy. A front page is fetched again, because its headlines go out of date */
 async function openRecent(id){
- const e=recents().find(x=>x.id===id);if(!e)return;
- const d=await idb(false,'r:'+id).catch(()=>null);
+ let e=recents().find(x=>x.id===id);if(!e)return;
+ let d=await idb(false,'r:'+id).catch(()=>null);
+ if(!d&&!e.front&&sync.on()){
+  prog.show('Getting the text from your other device…',true);
+  try{await sync.fetch(id)}catch(x){console.warn(x);if(e.kind!=='url')throw x}
+  d=await idb(false,'r:'+id).catch(()=>null);e=recents().find(x=>x.id===id)||e;
+  if(!d&&e.kind!=='url')throw new Error('This text has not been stored in Google Drive yet. Open the app for a moment on the device where you read it, then try again.');
+ }
  if(e.kind==='url'){
   if(d&&!d.front)return showPage(e.name,d,null,true);
   try{await openUrl(e.name)}
@@ -610,10 +629,10 @@ async function openRecent(id){
   return;
  }
  if(!d){await forget(id);throw new Error('The saved copy is no longer in this browser. Please open the original again.')}
- return d.blob?openFile(d.blob,e.name,true):openPasted(d.html,e.name,true,e.title);
+ return d.blob?openFile(d.blob,e.name,true):openPasted(d.html,e.name,true,e.title,e.id);
 }
 async function goRecent(id){
- $('#rec').close();
+ $('#rec').close();reopening=false;
  try{await openRecent(id)}
  catch(e){console.error(e);showError(msgOf(e,'This could not be opened again'),recents().some(x=>x.id===id)?()=>goRecent(id):null)}
  finally{prog.hide()}
@@ -626,14 +645,15 @@ function renderRecents(){
   b.className='go';t.dir='auto';t.textContent=e.title||e.name;
   const where=e.n>1?(e.kind==='pdf'?'Page ':'Section ')+(e.i+1)+' of '+e.n:'';
   let host='';if(e.kind==='url')try{host=new URL(e.name).hostname.replace(/^www\./,'')}catch(x){}
-  m.textContent=[e.id===recId?'Open now':'',/^gemini-/.test(e.name)?'Written by Gemini':KINDS[e.kind],host,where,new Date(e.at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})].filter(Boolean).join(' · ');
+  m.textContent=[e.id===recId?'Open now':'',/^gemini-/.test(e.name)?'Written by Gemini':KINDS[e.kind],host,where,new Date(lastRead(e)).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}),
+   e.away&&!e.front?(e.fc?'On your other device, loads when opened':e.kind==='url'?'':'Still on its way from your other device'):''].filter(Boolean).join(' · ');
   b.append(t,m);b.onclick=()=>goRecent(e.id);
   const x=document.createElement('button');x.className='q';x.textContent='✕';x.title='Remove from this list';x.setAttribute('aria-label','Remove '+(e.title||e.name)+' from this list');
-  x.onclick=()=>{if(confirm('Remove “'+(e.title||e.name)+'” and its saved copy from this list?')){forget(e.id);renderRecents()}};
+  x.onclick=()=>{if(confirm('Remove “'+(e.title||e.name)+'” and its saved copy from this list'+(sync.on()?' on all your devices':'')+'?')){forget(e.id);renderRecents()}};
   li.append(b,x);ul.append(li);
  }
 }
-function showRecents(){pops.closeAll();savePos();renderRecents();$('#rec').showModal();$('#recL').scrollTop=0}
+function showRecents(){pops.closeAll();savePos();sync.look();renderRecents();$('#rec').showModal();$('#recL').scrollTop=0}
 $('#mRec').onclick=showRecents;
 $('#recX').onclick=()=>$('#rec').close();
 $('#rec').onclick=e=>{if(e.target===e.currentTarget)e.currentTarget.close()};
@@ -841,16 +861,17 @@ async function openUrl(u,from){
 async function showPage(u,doc,from,fromStore){
  Object.values(imgs).forEach(x=>x&&URL.revokeObjectURL(x));
  zip=null;pdf=null;pcache={};urlDoc=doc;frontPage=from||null;spine=[0];imgs={};toc=[];kind='url';bookName=u;
- remember({id:'u:'+u,kind,name:u,title:doc.title||u,n:1},fromStore?null:doc);
+ remember({id:'u:'+u,kind,name:u,title:doc.title||u,n:1,front:!!doc.front},fromStore?null:doc);
  await startReading(u,'Page');
 }
-async function openPasted(html,name,fromStore,title=pasteTitle(html)){
+async function openPasted(html,name,fromStore,title=pasteTitle(html),id=pasteId(html)){
  Object.values(imgs).forEach(x=>x&&URL.revokeObjectURL(x));
  zip=null;pdf=null;pcache={};urlDoc={title:'',html};frontPage=null;spine=[0];imgs={};toc=[];kind='paste';bookName=name;
- remember({id:pasteId(html),kind,name,title,n:1},fromStore?null:{html});
+ remember({id,kind,name,title,n:1},fromStore?null:{html});
  await startReading(title||'Pasted text','Page');
 }
 async function startReading(name,unit){
+ acted=false;
  const r=recents().find(x=>x.id===recId)||{i:0,f:0};
  $('#docName').textContent=name;
  $('#posWrap').classList.toggle('o',spine.length>1);
@@ -992,7 +1013,10 @@ function updPos(){
  if(tc.classList.contains('o'))hiToc(c.i);
 }
 function savePos(){const c=cur();if(!c||loading)return;
- const l=recents(),e=l.find(x=>x.id===recId);if(e){e.i=c.i;e.f=+c.f.toFixed(4);setRecents(l)}}
+ const l=recents(),e=l.find(x=>x.id===recId);if(!e)return;
+ const px=Math.abs(c.f-e.f)*(rd.querySelector('.sec[data-i="'+c.i+'"]')?.offsetHeight||0);
+ if(e.i===c.i&&(!px||acted&&px<=30))return;
+ e.i=c.i;e.f=+c.f.toFixed(4);if(acted)e.pu=sync.now();setRecents(l)}
 let lastY=0;
 rs.addEventListener('scroll',()=>{
  tip.style.display='none';hov=null;cm.style.display='none';
@@ -1919,14 +1943,17 @@ $('#imp').onchange=async e=>{
    The central copy is a Google Sheet. A small script inside that sheet merges the changes of all devices
    (source and setup: folder google-sheet in the repo hebrew-reader).
    Browser storage: hdev name of this device · hsy connection and what is still to be sent:
+   Recent texts and files go the same way: the list with the reading positions into the sheet, the texts into a Drive folder.
    {id,key script address and secret key, uid,rev sheet and last state seen, m:{word:[changed,progress changed,newly saved]},
-    d:{word:counter} to be sent, x:{word:time} deleted, dd:{day:counter} days to be sent, oth:{day:{device:[answers,correct,new words]}}, …}
+    d:{word:counter} to be sent, x:{word:time} deleted, dd:{day:counter} days to be sent, oth:{day:{device:[answers,correct,new words]}},
+    tk:{text id:state the sheet has}, tp:{text id:time of the position the sheet has}, tx:{text id:time} removed, trev last list seen,
+    told:1 when the script in the sheet is too old for texts, …}
    The address and key are secret: they never belong in this file or in the repo. */
 const sync=(()=>{
  const box=$('#syn'),body=$('#synB'),HELP='https://github.com/ingoor/hebrew-reader/tree/main/google-sheet#readme',MIN=6e4;
  const LINK=/#sync=([\w-]{20,200})\.(\w{16,100})\s*$/;
- let z=null,timer=0,running=false,again=false,wait=MIN,shadow=new Map(),offer=null;
- const load=()=>{z=null;try{z=JSON.parse(ls.get('hsy'))}catch(e){}};
+ let z=null,timer=0,due=0,moving=false,running=false,again=false,wait=MIN,shadow=new Map(),offer=null;
+ const load=()=>{z=null;try{z=JSON.parse(ls.get('hsy'))}catch(e){}if(z){z.tk??={};z.tp??={};z.tx??={}}};
  const keep=()=>{if(z)ls.set('hsy',JSON.stringify(z))};
  const dev=()=>{let d=ls.get('hdev');if(!d){const u=navigator.userAgent;
   d=(/Android/.test(u)?'Android':/iPhone|iPad/.test(u)?'iOS':/Windows/.test(u)?'Windows':/Mac/.test(u)?'Mac':/CrOS/.test(u)?'Chromebook':'Computer')+'-'+Math.random().toString(36).slice(2,8);
@@ -1935,8 +1962,9 @@ const sync=(()=>{
  const sigS=s=>s?P.map(f=>+s[f]||0).join():'';
  const sig=v=>[JSON.stringify([v.word,v.tr||'',v.note||'',v.ctx||'',v.src||'',!!v.archived]),sigS(v.s)];
  const snap=()=>{shadow=new Map(vocab.map(v=>[v.k,sig(v)]))};
- const now=()=>Date.now()+(z.off||0);
- const todo=()=>z?Object.keys(z.d).length+Object.keys(z.dd).length:0;
+ const now=()=>Date.now()+(z&&z.off||0);
+ const todo=()=>z?Object.keys(z.d).length+Object.keys(z.dd).length+(z.told?0:Object.keys(z.tx).length+unsent().filter(e=>{
+  const k=z.tk[e.id];return!k||k.slice(0,k.lastIndexOf(','))!==sigT(e).slice(0,sigT(e).lastIndexOf(','))}).length):0; /* reading on is not counted */
 
  /* Called after every save: compares with the last known state, so no other code has to report what it changed */
  function note(){
@@ -1957,14 +1985,144 @@ const sync=(()=>{
  }
 
  function kick(ms=15e3){
-  if(!z)return;if(timer&&ms>0)return;
-  clearTimeout(timer);timer=setTimeout(()=>{timer=0;run()},ms);
+  if(!z)return;const at=Date.now()+ms;if(timer&&ms>0&&(z.err||due<=at))return;
+  clearTimeout(timer);due=at;timer=setTimeout(()=>{timer=0;run()},ms);
  }
+ /* ── Recent texts and files ── */
+ const sigT=e=>JSON.stringify([e.title||'',e.n||0,e.at||0,!!e.front,e.pu||0]);
+ const unsent=()=>recents().filter(e=>z.tk[e.id]!==sigT(e));
+ const stuck=new Set(),offered=new Set(); /* contents that failed since the app was started; texts already offered */
+ let seenOpen=false,late_=null;
+ /* Called after every change of the list. Reading on alone is sent less often, and when the app is left. */
+ function texts(){if(z&&!z.told&&unsent().length){kick(todo()?15e3:12e4);paint()}}
+ function removed(id){if(z&&!z.told){z.tx[id]=now();delete z.tk[id];delete z.tp[id];keep();kick()}}
+ function look(){if(z&&Date.now()-(z.at||0)>1e4)kick(0)}
+ const drop=id=>{delete z.tk[id];delete z.tp[id];idb(true,'r:'+id).catch(()=>{})};
+ const change=(id,f)=>{const l=recents(),e=l.find(e=>e.id===id);if(e){f(e);setRecents(l)}return e};
+ function applyTexts(t,gone){
+  if(!t){z.told=1;return}
+  z.told=0;z.terr=t.error||'';if(t.error)return;
+  for(const id in gone)if(z.tx[id]===gone[id])delete z.tx[id];
+  if(/^https:\/\/drive\.google\.com\//.test(t.folder))z.folder=t.folder;
+  z.trev=t.rev;if(!Array.isArray(t.items))return;
+  savePos();
+  const mine=new Map(recents().map(e=>[e.id,e])),out=[],del=t.del||{},from=new Map();let jump=null,back=null;
+  for(const s of t.items){
+   if(!s||typeof s.id!=='string'||!Object.hasOwn(KINDS,s.kind)||z.tx[s.id])continue;
+   const had=mine.get(s.id),e=had||{id:s.id,kind:s.kind,name:String(s.name),away:true,i:0,f:0,at:0};mine.delete(s.id);
+   if(s.at>=(e.at||0)){e.title=String(s.title||s.name);e.n=+s.n||1;e.at=+s.at;e.front=!!s.front}
+   const elsewhere=had&&s.id===recId&&s.pdev!==dev()&&(e.i!==s.i||Math.abs(e.f-s.f)>.002);
+   if(elsewhere&&s.pu<e.pu&&s.pu>(z.tp[s.id]||0))back={i:+s.i,f:+s.f}; /* read on here while the answer was on its way */
+   if(s.pu>(e.pu||0)){
+    if(elsewhere)jump={i:+s.i,f:+s.f};
+    e.i=+s.i||0;e.f=+s.f||0;e.pu=+s.pu}
+   e.fc=+s.fc||0;
+   from.set(e.id,(s.pu>s.at?s.pdev:s.dev)!==dev());
+   z.tk[e.id]=sigT({title:String(s.title||s.name),n:+s.n||1,at:+s.at,front:s.front,pu:+s.pu});z.tp[e.id]=+s.pu||0;out.push(e);
+  }
+  const oldest=t.items.length>=RECENT_MAX?Math.min(...t.items.map(lastRead)):0;
+  for(const [id,e] of mine){
+   if(del[id]>=lastRead(e)||lastRead(e)<oldest)drop(id);
+   else{delete z.tk[id];out.push(e)} /* opened a moment ago, or somebody removed its row by hand */
+  }
+  out.sort((a,b)=>lastRead(b)-lastRead(a));
+  for(const e of out.splice(RECENT_MAX))drop(e.id);
+  const ids=new Set(out.map(e=>e.id));for(const id in z.tk)if(!ids.has(id)){delete z.tk[id];delete z.tp[id]}
+  keep();setRecents(out);
+  if($('#rec').open)renderRecents();
+  if($('#wRec'))$('#wRec').hidden=!out.length;
+  late_={jump,back:recId&&Object.hasOwn(t.other||{},recId)?t.other[recId]:back,id:recId,top:from.get(out[0]?.id)?out[0]:null};
+  tell();
+ }
+ /* What was read on another device in the meantime: go there, or offer it when somebody is reading here */
+ function tell(){
+  if(!seenOpen||!late_||trainer.busy())return;
+  const {jump,back,id,top}=late_;late_=null;
+  const cur=recents().find(e=>e.id===recId),p=id===recId&&(jump||back);
+  if(top&&top.id!==recId&&(!cur||lastRead(top)>lastRead(cur))&&!$('#rec').open&&!offered.has(top.id+lastRead(top))){
+   offered.add(top.id+lastRead(top));
+   toastButton('Last read on another device: “'+(top.title||top.name)+'”','Continue there',()=>goRecent(top.id));
+  }else if(p){
+   const go=()=>goto(p.i,p.f).then(()=>{acted=true;savePos()});
+   if(jump&&!acted)goto(p.i,p.f).then(()=>toast('Continued where you stopped on your other device',4000));
+   else toastButton('You also read this text on another device.','Go to that place',go);
+  }
+ }
+
+ /* ── Contents: travel in parts, one text at a time, after the list ── */
+ const PART=4*1024*1024,BIGGEST=100*1024*1024,A='<!--hebrew-reader-->',B='<!--/hebrew-reader-->';
+ const metered=()=>{const c=navigator.connection;return!!c&&(c.saveData||c.type==='cellular')};
+ const goesUp=e=>!e.away&&!e.front&&z.tk[e.id]&&(!e.fc||e.kind==='url'&&(e.cu||0)>e.fc);
+ const comesDown=e=>!e.front&&e.fc&&(e.away||e.kind==='url'&&e.fc>(e.cu||0));
+ const post=async(data,ms)=>{
+  const body=JSON.stringify(data),r=await fetch('https://script.google.com/macros/s/'+z.id+'/exec',{method:'POST',body,credentials:'omit',keepalive:new Blob([body]).size<6e4,signal:AbortSignal.timeout?.(ms)});
+  let j;try{j=await r.json()}catch(e){throw Error('Google did not give the expected answer. Check that the web app is deployed with access for “Anyone”.')}
+  if(!j||!j.ok)throw Error(j&&j.error==='key'?'The sheet refused the secret key. Connect again with a new link.':j&&j.error==='busy'?'The sheet is busy. The app tries again by itself.':j&&j.error==='restart'?'restart':'The script in the sheet reported a problem'+(j&&j.message?': '+j.message:'.'));
+  return j;
+ };
+ const b64=b=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result.slice(f.result.indexOf(',')+1));f.onerror=()=>no(f.error);f.readAsDataURL(b)});
+ async function upload(e){
+  const d=await idb(false,'r:'+e.id);if(!d)return false;
+  if(d.front){change(e.id,x=>{x.front=true});return true}
+  const title=e.title||'Text',cu=e.cu||now();
+  const b=d.blob||new Blob(['<!doctype html><html lang="he" dir="rtl"><meta charset="utf-8"><title>'+escHtml(title)+'</title><body>'+A+d.html+B+'</body></html>'],{type:'text/html'});
+  if(!b.size||b.size>BIGGEST)return false;
+  const name=d.blob?e.name:title.replace(/[\\/:*?"<>|]/g,' ').slice(0,100)+'.html';
+  const type=e.kind==='epub'?'application/epub+zip':e.kind==='pdf'?'application/pdf':'text/html';
+  let token,j;
+  for(let from=0;from<b.size&&!(j&&(j.done||j.unknown));from+=PART){
+   j=await post({key:z.key,op:'put',id:e.id,fc:cu,size:b.size,type,name,token,from,data:await b64(b.slice(from,from+PART))},18e4);token=j.token}
+  if(j.done)change(e.id,x=>{x.fc=j.fc;if(x.kind==='url'&&(x.cu||0)<=cu)x.cu=cu});
+  return !!j.done;
+ }
+ async function download(e){
+  const parts=[];let got=0,size=1,fc=0;
+  while(got<size){
+   const j=await post({key:z.key,op:'get',id:e.id,from:got},18e4);
+   if(j.gone||fc&&j.fc!==fc){change(e.id,x=>{x.fc=0});return false}
+   const b=await(await fetch('data:application/octet-stream;base64,'+j.data)).blob();if(!b.size)return false;
+   parts.push(b);got+=b.size;size=j.size;fc=j.fc;
+  }
+  let d;
+  if(e.kind==='epub'||e.kind==='pdf')d={blob:new Blob(parts,{type:e.kind==='pdf'?'application/pdf':'application/epub+zip'})};
+  else{
+   const t=await new Blob(parts).text(),a=t.indexOf(A),o=t.lastIndexOf(B);if(a<0||o<a)return false;
+   d={html:cleanHtml(t.slice(a+A.length,o))};if(e.kind==='url'){d.title=e.title===e.name?'':e.title;d.front=false}
+  }
+  if(!recents().some(x=>x.id===e.id))return false;
+  await idb(true,'r:'+e.id,d);
+  if(!change(e.id,x=>{delete x.away;x.fc=fc;if(x.kind==='url')x.cu=fc}))idb(true,'r:'+e.id).catch(()=>{});
+  return true;
+ }
+ async function move(){
+  if(moving||!z||z.told||z.terr)return;const my=z;moving=true;
+  try{
+   for(let e;z===my&&(e=recents().find(e=>!stuck.has(e.id+e.fc)&&(goesUp(e)||comesDown(e))&&(e.kind==='url'||e.kind==='paste'||!metered())));){
+    paint();
+    let ok=false;try{ok=await(goesUp(e)?upload(e):download(e))}
+    catch(x){console.warn('Text',x);if(z===my){if(!['TypeError','TimeoutError'].includes(x.name)&&x.message!=='restart')z.terr=x.message;kick(5*MIN)}break}
+    if(!ok)stuck.add(e.id+e.fc);
+    if($('#rec').open)renderRecents();
+   }
+  }finally{moving=false;if(z===my)keep();paint()}
+ }
+ /* The reader wants this text now */
+ async function get(id){
+  let e=recents().find(e=>e.id===id);
+  if(e&&!e.fc){await run(true);e=recents().find(e=>e.id===id)}
+  if(!e||!z)return;
+  if(e.fc){
+   try{await download(e)}
+   catch(x){throw x.name==='TypeError'||x.name==='TimeoutError'?new Error('This text is not on this device yet, and there is no connection to fetch it.'):x}
+  }else if(!e.away)change(id,x=>{x.away=true});
+ }
+
  async function run(full){
   if(!z)return;
   if(running){again=again||(full?'full':true);return}
   running=true;clearTimeout(timer);timer=0;paint();
   const my=z,d={...z.d},dd={...z.dd},by=new Map(vocab.map(v=>[v.k,v])),t0=Date.now();
+  if(full)stuck.clear();
   full=full||!z.rev||Date.now()-(z.fullAt||0)>864e5;
   const items=Object.keys(d).map(k=>{
    if(z.x[k])return{k,del:1,u:z.x[k]};
@@ -1972,17 +2130,17 @@ const sync=(()=>{
    return{k,word:v.word,tr:v.tr||'',note:v.note||'',ctx:v.ctx||'',src:v.src||'',archived:!!v.archived,added:v.added,s:v.s||null,u:m[0],us:m[1],add:m[2]?1:0}}).filter(Boolean);
   const log=(()=>{try{return JSON.parse(ls.get('hts'))||{}}catch(e){return{}}})();
   const days=Object.keys(dd).map(k=>{const l=log[k]||{};return[k,l.n||0,l.ok||0,l.nw||0]});
+  const gone={...z.tx},list=z.told&&!full?undefined:{rev:z.trev||0,del:gone,items:unsent().map(e=>({id:e.id,kind:e.kind,name:e.name,title:e.title||e.name,n:e.n||1,
+   at:e.at,i:e.i,f:e.f,pu:e.pu||(e.i||e.f?e.at:0),bp:z.tp[e.id]||0,front:!!e.front}))};
   try{
-   const data=JSON.stringify({key:z.key,dev:dev(),uid:z.uid,since:full?0:z.rev,items,days});
-   const r=await fetch('https://script.google.com/macros/s/'+z.id+'/exec',{method:'POST',body:data,credentials:'omit',keepalive:new Blob([data]).size<6e4,signal:AbortSignal.timeout?.(6e4)});
-   let j;try{j=await r.json()}catch(e){throw Error('Google did not give the expected answer. Check that the web app is deployed with access for “Anyone”.')}
+   const j=await post({key:z.key,dev:dev(),uid:z.uid,since:full?0:z.rev,items,days,texts:list},6e4);
    if(z!==my)return;
-   if(!j||!j.ok)throw Error(j&&j.error==='key'?'The sheet refused the secret key. Connect again with a new link.':j&&j.error==='busy'?'The sheet is busy. The app tries again by itself.':'The script in the sheet reported a problem'+(j&&j.message?': '+j.message:'.'));
    const off=j.now-(t0+Date.now())/2;z.off=Math.abs(off)>1e4?Math.round(off):0;
+   if(list)applyTexts(j.texts,gone);
    apply(j,d,dd);
    z.at=Date.now();z.err='';wait=MIN;if(j.url&&/^https:\/\/docs\.google\.com\//.test(j.url))z.url=j.url;
   }catch(e){
-   if(z!==my)return;
+   console.warn('Sync',e);if(z!==my)return;
    z.err=!navigator.onLine||e.name==='TypeError'||e.name==='TimeoutError'?'No connection. The app tries again by itself.':e.message;
    kick(wait);wait=Math.min(wait*2,15*MIN);
   }finally{
@@ -1990,6 +2148,7 @@ const sync=(()=>{
    if(z===my)keep();
    paint();
    if(again){const f=again==='full';again=false;run(f)}
+   else if(z===my&&!z.err)move();
   }
  }
  function apply(j,d,dd){
@@ -2029,7 +2188,8 @@ const sync=(()=>{
 
  /* ── Connecting ── */
  function connect(id,key){
-  z={id,key,uid:'',rev:0,c:0,m:{},d:{},x:{},dd:{},oth:{},off:0,at:0,err:''};
+  z={id,key,uid:'',rev:0,c:0,m:{},d:{},x:{},dd:{},oth:{},tk:{},tp:{},tx:{},off:0,at:0,err:''};
+  stuck.clear();setRecents(recents().filter(e=>!e.away||e.kind==='url').map(({fc,...e})=>e)); /* another sheet knows nothing of these files */
   for(const v of vocab)z.d[v.k]=++z.c;
   try{for(const k in JSON.parse(ls.get('hts')||'{}'))z.dd[k]=++z.c}catch(e){}
   snap();keep();
@@ -2038,8 +2198,8 @@ const sync=(()=>{
   run(true).then(()=>{const m=vocab.length-n;if(z&&z.at&&!z.err)toast('Connected. '+(m>0?m+(m===1?' word':' words')+' came from the sheet.':'Your vocabulary is in the sheet.'),5000)});
  }
  function disconnect(){
-  if(!confirm((todo()?'Some changes have not been sent yet. ':'')+'Disconnect this device? Its words stay here, and the sheet stays as it is.'))return;
-  z=null;try{localStorage.removeItem('hsy')}catch(e){}clearTimeout(timer);timer=0;count();trainer.refresh();paint();
+  if(!confirm((todo()?'Some changes have not been sent yet. ':'')+'Disconnect this device? Its words and texts stay here, and the sheet and the Drive folder stay as they are.'))return;
+  z=null;setRecents(recents().filter(e=>!e.away||e.kind==='url'));try{localStorage.removeItem('hsy')}catch(e){}clearTimeout(timer);timer=0;count();trainer.refresh();paint();
  }
  const link=()=>location.origin+location.pathname+'#sync='+z.id+'.'+z.key;
 
@@ -2047,9 +2207,13 @@ const sync=(()=>{
  const h=(t,p,...k)=>{const n=Object.assign(document.createElement(t),p||{});n.append(...k.filter(Boolean));return n};
  const btn=(t,f,c)=>h('button',{type:'button',onclick:f,className:c||''},t);
  const time=t=>new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+ function textState(){
+  const l=recents(),up=l.filter(goesUp).length,down=l.filter(comesDown).length;
+  return 'Recent texts and files: '+l.length+'.'+(up?' '+up+' still to be stored in Google Drive.':'')+(down?' '+down+' still to be loaded to this device.':'')+((up||down)&&metered()?' Books wait for Wi-Fi.':'');
+ }
  function paint(){
-  const b=$('#synBtn'),n=todo();b.dataset.sync=!z?'off':z.err?'error':running||n||!z.at?'busy':'on';
-  b.title=!z?'Share the vocabulary between your devices':z.err?'Sync: '+z.err:running?'Syncing…':n?'Changes are waiting to be sent':'Synced '+time(z.at);
+  const b=$('#synBtn'),n=todo(),err=z&&(z.err||z.terr);b.dataset.sync=!z?'off':err?'error':running||moving||n||!z.at?'busy':'on';
+  b.title=!z?'Share vocabulary and recent texts between your devices':err?'Sync: '+err:running||moving?'Syncing…':n?'Changes are waiting to be sent':'Synced '+time(z.at);
   b.setAttribute('aria-label',z?'Sync between devices. '+b.title:'Sync between devices');
   if(!box.open)return;
   if(!z||offer){
@@ -2059,17 +2223,18 @@ const sync=(()=>{
     offer=null;body.replaceChildren();connect(m[1],m[2]);paint()};
    i.onkeydown=e=>{if(e.key==='Enter')go()};
    body.replaceChildren(
-    h('p',{},offer?(z?'This link connects the device to a different sheet. The words on this device are merged with the words in that sheet.':'Connect this device to your Google Sheet? The words on this device are merged with the words in the sheet.')+' Continue only if the link comes from your own sheet.'
-     :'Keep one vocabulary, with your learning progress, for all your devices. It is stored in a Google Sheet of yours. The words on this device are merged with it, nothing is replaced.'),
+    h('p',{},offer?(z?'This link connects the device to a different sheet. The words and recent texts on this device are merged with those in that sheet.':'Connect this device to your Google Sheet? The words and recent texts on this device are merged with those in the sheet.')+' Continue only if the link comes from your own sheet.'
+     :'Keep one vocabulary, with your learning progress, and one list of recent texts and files for all your devices. They are stored in a Google Sheet and a Drive folder of yours. What is on this device is merged with them, nothing is replaced.'),
     i,h('div',{className:'row'},btn('Connect',go,'p'),btn('Cancel',()=>box.close())),
     h('p',{className:'muted'},'You find the link in the tab “Connect” of your sheet. ',h('a',{href:HELP,target:'_blank',rel:'noopener'},'How to set up the sheet')));
    offer=null;return;
   }
   body.replaceChildren(
-   h('p',{},running?'Syncing…':z.err?z.err:'This device is connected.'),
+   h('p',{},running||moving?'Syncing…':z.err?z.err:'This device is connected.'),
    h('p',{className:'muted'},(z.at?'Last synced '+time(z.at)+'.':'Not synced yet.')+(n?' '+n+(n===1?' change is':' changes are')+' waiting to be sent.':'')),
-   h('div',{className:'row'},Object.assign(btn('Sync now',()=>run(true),'p'),{disabled:running}),z.url&&btn('Open the sheet',()=>open(z.url,'_blank','noopener')),btn('Copy link for another device',copy),btn('Disconnect',disconnect)),
-   h('p',{className:'muted',style:'margin:0'},'Open the copied link on the other device. Keep it private: whoever has it can read and change your vocabulary.'));
+   h('p',{className:'muted'},...(z.told?['Recent texts are not synced yet, because the script in your sheet has to be updated first. ',h('a',{href:HELP,target:'_blank',rel:'noopener'},'How to update it')]:[z.terr?'Recent texts: '+z.terr:textState()])),
+   h('div',{className:'row'},Object.assign(btn('Sync now',()=>run(true),'p'),{disabled:running}),z.url&&btn('Open the sheet',()=>open(z.url,'_blank','noopener')),z.folder&&btn('Open the folder',()=>open(z.folder,'_blank','noopener')),btn('Copy link for another device',copy),btn('Disconnect',disconnect)),
+   h('p',{className:'muted',style:'margin:0'},'Open the copied link on the other device. Keep it private: whoever has it can read and change your vocabulary and your recent texts.'));
  }
  async function copy(){
   try{await navigator.clipboard.writeText(link());toast('Link copied')}
@@ -2095,10 +2260,12 @@ const sync=(()=>{
   addEventListener('online',()=>run());
   document.addEventListener('visibilitychange',()=>{
    if(!z)return;
-   if(document.hidden){if(todo())run()}else if(todo()||Date.now()-(z.at||0)>MIN)run()});
+   if(document.hidden){savePos();if(todo()||!z.told&&unsent().length)run();return}
+   acted=false;stuck.clear();tell();
+   if(todo()||Date.now()-(z.at||0)>MIN)run()});
   /* The app can be open twice in one browser: take over what the other window saved */
   addEventListener('storage',e=>{
-   if(e.key==='hsy'){const had=z;load();if(had&&z&&running)Object.assign(had,z),z=had;paint()}
+   if(e.key==='hsy'){const had=z;load();if(had&&z&&(running||moving))Object.assign(had,z),z=had;paint()}
    if(e.key==='hv'){
     let a;try{a=JSON.parse(e.newValue||'[]')}catch(x){return}
     if(trainer.busy())for(const v of a){if(!shadow.has(v.k)){vocab.push(v);shadow.set(v.k,sig(v))}} /* a round is running here: only add new words */
@@ -2107,7 +2274,7 @@ const sync=(()=>{
    }
   });
  }
- return{note,day,others,kick,start,late:()=>!!(z&&z.late)};
+ return{note,day,others,kick,start,late:()=>!!(z&&z.late),now,on:()=>!!(z&&!z.told),texts,removed,look,fetch:get,opened(){seenOpen=true;tell()}};
 })();
 
 /* ═══ Keyboard, drag and drop, layout ═══════════════════════ */
@@ -2149,8 +2316,8 @@ addEventListener('resize',()=>{setTail();updPos()});
 count();renderV();welcome();sync.start();
 (async()=>{
  let last;
- try{await moveOldItem();last=recents()[0];if(last)await openRecent(last.id);$('#wRec')&&($('#wRec').hidden=!last)}
+ try{await moveOldItem();last=recents().find(e=>!e.away);reopening=true;if(last)await openRecent(last.id);$('#wRec')&&($('#wRec').hidden=!last)}
  catch(e){console.warn('Could not reopen the last item',e);showError(msgOf(e,'The last item could not be opened again'),last?()=>goRecent(last.id):null)}
- finally{prog.hide()}
+ finally{reopening=false;prog.hide();sync.opened()}
 })();
 </script></body></html>
