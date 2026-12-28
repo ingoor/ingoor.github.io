@@ -315,6 +315,16 @@ output { min-width: 4.5em; font-variant-numeric: tabular-nums; color: var(--subt
 #syncBody p { margin: 0 0 12px; }
 #syncBody input + .help { margin-top: 8px; }
 #syncBody a { color: var(--accent); }
+#textsBtn { position: relative; z-index: 7; }   /* above the Paused and Done overlays, so that another text can be chosen there */
+#textsList { list-style: none; margin: 0 0 14px; padding: 0; }
+#textsList li { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid var(--border); }
+#textsList li.none { padding: 10px 0; color: var(--subtle); }
+#textsDlg .dlg-actions { position: sticky; bottom: -20px; margin-bottom: -20px; padding: 10px 0 20px; background: var(--panel); }   /* Close stays in view */
+.text-open { flex: 1; min-width: 0; display: block; padding: 9px 6px; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit; text-align: start; cursor: pointer; }
+.text-open:hover { background: var(--panel-2); }
+.text-open:focus-visible { outline: 3px solid var(--ring); }
+.text-open b { display: block; font-size: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.text-open span { display: block; margin-top: 2px; font-size: 12.5px; color: var(--subtle); }
 .sync-row { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0; }
 
 /* ================= app layout: one screen, no page scroll ================= */
@@ -491,6 +501,7 @@ body { width: 100%; height: 100vh; height: 100dvh; overflow: hidden; container-t
   <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7"/></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3h.393a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z"/></symbol>
   <symbol id="i-landscape" viewBox="0 0 24 24"><rect x="2" y="11" width="20" height="10" rx="2"/><path d="M5 7a6.5 6.5 0 0 1 10.5 -2.5"/><path d="M16 1v4h-4"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M12 8v4l2 2"/><path d="M3.05 11a9 9 0 1 1 .5 4m-.5 5v-5h5"/></symbol>
   <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M6.657 18c-2.572 0 -4.657 -2.007 -4.657 -4.483c0 -2.475 2.085 -4.482 4.657 -4.482c.393 -1.762 1.794 -3.2 3.675 -3.773c1.88 -.572 3.956 -.193 5.444 1c1.488 1.19 2.162 3.007 1.77 4.769h.99c1.913 0 3.464 1.56 3.464 3.486c0 1.927 -1.551 3.487 -3.465 3.487h-11.878"/></symbol>
   <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></symbol>
@@ -534,6 +545,7 @@ body { width: 100%; height: 100vh; height: 100dvh; overflow: hidden; container-t
         <span class="field-label" id="origLabel">Original Hebrew Text</span>
         <span class="head-icons">
           <span id="lockBadge" class="lock-ico" role="img" hidden><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg></span>
+          <button type="button" id="textsBtn" class="icon-btn small" title="Recent texts" aria-label="Recent texts" aria-haspopup="dialog"><svg class="ico" aria-hidden="true"><use href="#i-history"/></svg></button>
           <button type="button" id="pasteBtn" class="icon-btn small" title="Paste from the clipboard (or press Ctrl+V)" aria-label="Paste from the clipboard"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"/></svg></button>
           <button type="button" id="clearBtn" class="icon-btn small" title="Clear the text" aria-label="Clear the text"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
         </span>
@@ -803,7 +815,7 @@ body { width: 100%; height: 100vh; height: 100dvh; overflow: hidden; container-t
         <button type="button" class="btn danger" id="resetAllStatsBtn">Reset all wrongly typed letter statistics</button>
         <button type="button" class="btn" id="resetCurStatsBtn">Reset all wrongly typed letter statistics for current session</button>
       </div>
-      <p class="note">These statistics, your progress and the Mode are always saved in this browser, independent of &ldquo;Remember settings&rdquo;. The cloud button at the top shares them between your devices.</p>
+      <p class="note">These statistics, your progress and the Mode are always saved in this browser, independent of &ldquo;Remember settings&rdquo;. The cloud button at the top shares the results and your recent texts between your devices.</p>
     </fieldset>
 
     <fieldset>
@@ -823,6 +835,15 @@ body { width: 100%; height: 100vh; height: 100dvh; overflow: hidden; container-t
       <button type="submit" value="close" class="btn primary">Close</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="textsDlg" aria-labelledby="textsTitle">
+  <div class="dlg">
+    <h2 id="textsTitle">Recent texts</h2>
+    <ul id="textsList"></ul>
+    <p class="note" id="textsNote"></p>
+    <div class="dlg-actions"><span></span><button type="button" class="btn" id="textsClose">Close</button></div>
+  </div>
 </dialog>
 
 <dialog id="syncDlg" aria-labelledby="syncTitle">
@@ -1297,6 +1318,7 @@ function noteAttempt(expected, typedCh, ok) {
     store.progress.push(p);
     state.progSaved = true;
     while (store.progress.length > MAX_PROGRESS) store.progress.shift();
+    Texts.used();
   }
   state.missedDirty = true;
   saveStore();
@@ -2926,6 +2948,7 @@ function loadOriginal(text) {
 function clearAll() {
   if (state.mode === 'auto') return;
   hidePasteMsg();
+  Texts.cleared();
   setOriginalText('');
   restart();   // empties the typed text, timer and statistics, and focuses the empty original field
 }
@@ -3196,7 +3219,7 @@ origEl.addEventListener('drop', e => {
 
 /* Paste: always replaces the original text and restarts; never allowed into the typed field */
 document.addEventListener('paste', e => {
-  if (dlg.open || $('syncDlg').open) return;
+  if (dlg.open || $('syncDlg').open || $('textsDlg').open) return;
   /* Decide by the focused element: Chromium aims clipboard events at the selection, which may still sit in the typed field. */
   const a = document.activeElement;
   if (a === typedEl) { e.preventDefault(); hint('Pasting into “Manually Typed Text” is not allowed. Type it yourself.', true); return; }
@@ -3582,7 +3605,7 @@ function shouldRouteToTyped(e) {
 }
 document.addEventListener('keydown', e => {
   if (e.key === 'Shift') kbEl.classList.add('shifted');
-  if (dlg.open || $('syncDlg').open) return;                          // Esc closes the dialog natively
+  if (dlg.open || $('syncDlg').open || $('textsDlg').open) return;                          // Esc closes the dialog natively
   // shortcuts: Esc = pause/resume, Ctrl+Enter = restart (new words in Auto Suggest)
   if (e.key === 'Escape' && !e.repeat) { if (state.timer.started && !state.complete) { e.preventDefault(); togglePause(); } return; }
   if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.altKey) { e.preventDefault(); doRestart(); return; }
@@ -3642,6 +3665,123 @@ function doRestart() {
 $('restartBtn').addEventListener('click', doRestart);
 pauseBtn.addEventListener('click', togglePause);
 $('voiceNoticeClose').addEventListener('click', () => { noticeDismissed = true; updateVoiceNotice(); });
+
+/* ================= recent texts =================
+   The last 20 texts that were typed (a text counts from its first letter), newest first, in TEXTS_KEY:
+   { id: made from the text, so the same text is the same entry on all devices, t: last used, mode, text }.
+   A text that was removed stays as { id, t, gone: true }, so that the other devices remove it too. */
+const Texts = (() => {
+  const TEXTS_KEY = 'hebrew-typing-trainer.texts.v1', MAX_TEXTS = 20, MAX_ENTRIES = 100;
+  const MAX_SIZE = 45000;                      // a cell of the Google Sheet holds 50,000 characters
+  const box = $('textsDlg'), ul = $('textsList');
+  let reopened = null;                         // the text the app opened by itself, null once another one was chosen
+
+  const valid = x => !!x && typeof x.id === 'string' && x.t > 0 && (x.gone === true || (typeof x.text === 'string' && x.text !== ''));
+  /* Everything older than the 20th text goes, removed ones included: Code.gs has the same rule */
+  function trim(list) {
+    const out = [];
+    let n = 0;
+    for (const x of list.sort((a, b) => b.t - a.t)) {
+      if (n === MAX_TEXTS || out.length === MAX_ENTRIES) break;
+      out.push(x);
+      if (!x.gone) n++;
+    }
+    return out;
+  }
+  /* Always read again, because another window of the app may have saved */
+  function all() { try { const l = JSON.parse(localStorage.getItem(TEXTS_KEY) || '[]'); return Array.isArray(l) ? l.filter(valid) : []; } catch (_) { return []; } }
+  function save(list) {
+    try { localStorage.setItem(TEXTS_KEY, JSON.stringify(trim(list))); return true; } catch (_) { return false; /* storage full or blocked */ }
+  }
+  const live = () => all().filter(x => !x.gone);
+  function idOf(text) {
+    let a = 0xdeadbeef, b = 0x41c6ce57;
+    for (let i = 0; i < text.length; i++) {
+      const c = text.charCodeAt(i);
+      a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677);
+    }
+    return 't' + text.length.toString(36) + '-' + (a >>> 0).toString(36) + '-' + (b >>> 0).toString(36);
+  }
+  function put(entry) {
+    const list = all(), had = list.find(x => x.id === entry.id);
+    entry.t = Math.max(Sync.clock(), had ? had.t + 1 : 0);
+    if (save([entry, ...list.filter(x => x !== had)])) Sync.text(entry);
+  }
+
+  /* The first letter of the current text was typed */
+  function used() {
+    const text = state.orig.trim();
+    if (!text) return;
+    if (JSON.stringify(text).length > MAX_SIZE) { hint('This text is too long for the list of recent texts.', true); return; }
+    put({ id: idOf(text), t: 0, mode: state.mode, text });
+  }
+  function open(x) {
+    box.close();
+    if (state.mode === 'manual' && x.mode === 'auto') lastManualText = state.orig;
+    state.mode = x.mode === 'auto' ? 'auto' : 'manual';
+    try { localStorage.setItem(MODE_KEY, state.mode); } catch (_) { /* ignore */ }
+    updateModeUI();
+    hidePasteMsg();
+    reopened = null;
+    setOriginalText(x.text);
+    restart();
+  }
+  /* Opening the app in manual mode: the newest own text, from its beginning */
+  function reopen() {
+    const x = live().find(y => y.mode !== 'auto');
+    reopened = x ? x.text : '';
+    setOriginalText(reopened);
+    restart();
+  }
+  /* The sheet had news. A newer text of another device replaces the one opened at the start, as long as nothing was done with it. */
+  function arrived() {
+    if (box.open) render();
+    if (reopened === null || state.mode !== 'manual' || state.orig !== reopened || state.progSaved || state.typed.length) return;
+    const x = live().find(y => y.mode !== 'auto');
+    if (!x || x.text === reopened) return;
+    reopened = x.text;
+    setOriginalText(x.text);
+    if (currentTab === 'practice' && !document.querySelector('dialog[open]')) restart(); else afterChange();
+  }
+
+  function render() {
+    const list = live(), now = state.orig.trim();
+    ul.replaceChildren(...list.map(x => {
+      const li = mk('li'), b = mk('button', 'text-open'), line = x.text.slice(0, 200).replace(/\s+/g, ' '), title = mk('b', null, line);
+      b.type = 'button'; title.dir = 'rtl'; title.lang = 'he';
+      const letters = [...x.text].filter(c => HEB_RE.test(c)).length;
+      b.append(title, mk('span', null, [x.text === now ? 'Open now' : '', x.mode === 'auto' ? 'Auto Suggest' : 'Own text',
+        num(letters) + ' letters', fmtDateTime(x.t)].filter(Boolean).join(' · ')));
+      b.addEventListener('click', () => open(x));
+      const del = mk('button', 'icon-btn small');
+      del.type = 'button'; del.title = 'Remove from this list'; del.setAttribute('aria-label', 'Remove from this list: ' + line.slice(0, 40));
+      const ico = svgEl('svg', { class: 'ico', 'aria-hidden': 'true' });
+      ico.append(svgEl('use', { href: '#i-x' })); del.append(ico);
+      del.addEventListener('click', () => {
+        if (!window.confirm('Remove this text from the list' + (Sync.connected() ? ' on all your devices?' : '?'))) return;
+        put({ id: x.id, t: 0, gone: true });
+        render();
+      });
+      li.append(b, del);
+      return li;
+    }));
+    if (!list.length) ul.append(mk('li', 'none', 'Nothing yet. The last ' + MAX_TEXTS + ' texts you type are listed here.'));
+    $('textsNote').textContent = Sync.textsNote();
+  }
+  function show() {
+    Speech.stopAll();
+    if (state.timer.running) togglePause();
+    render();
+    box.showModal();
+    ul.parentElement.scrollTop = 0;
+    Sync.refresh();
+  }
+  $('textsBtn').addEventListener('mousedown', e => e.preventDefault());
+  $('textsBtn').addEventListener('click', show);
+  $('textsClose').addEventListener('click', () => box.close());
+  box.addEventListener('close', () => { if (currentTab !== 'practice') return; if (state.targets.length) focusTyped(); else origEl.focus(); });
+  return { all, save, trim, valid, used, reopen, arrived, cleared: () => { reopened = null; } };
+})();
 
 /* ================= settings dialog ================= */
 const everywhere = () => (Sync.connected() ? ' They are also deleted in the Google Sheet and on your other connected devices.' : '');
@@ -3728,11 +3868,12 @@ dlg.addEventListener('close', () => { if (currentTab !== 'practice') return; if 
 /* ================= sync between devices =================
    The central copy is a Google Sheet. A small script inside that sheet merges the results of all devices
    (source and setup: folder hebrew-typing-trainer-google-sheet in the repo).
-   Kinds: p = progress entries, l = letter statistics, b = badges. An entry is only ever changed by the device that made it,
-   so merging means: keep every entry once, by its id. A badge keeps its earliest date.
+   Kinds: p = progress entries, l = letter statistics, b = badges, t = recent texts. A progress or letter entry is only ever changed by the device that made it,
+   so merging means: keep every entry once, by its id. A badge keeps its earliest date, a text its latest.
    SYNC_KEY holds the connection and what is still to be sent: { id, key: script address and secret key, uid, rev: sheet and last state seen,
    d: {kind: {entry id: changed}} to be sent, x: {letter entry id: start} emptied, wipe: {kind: time} "reset all" to be sent, w: {kind: rev} last reset seen,
-   kb: badge dates known to be marked, arc: old letter totals of this device to be sent, … }
+   kb: badge dates known to be marked, arc: old letter totals of this device to be sent,
+   txt: the script in the sheet knows the recent texts (since December 2026), … }
    The address and key are secret: they never belong in this file or in the repo. */
 const Sync = (() => {
   const SYNC_KEY = 'hebrew-typing-trainer.sync.v1', APP_ID = 'hebrew-typing-trainer';
@@ -3745,9 +3886,10 @@ const Sync = (() => {
 
   function load() {
     z = null;
-    try { const o = JSON.parse(localStorage.getItem(SYNC_KEY) || 'null'); if (o && o.id && o.key && o.d) z = o; } catch (_) { /* unreadable: not connected */ }
+    try { const o = JSON.parse(localStorage.getItem(SYNC_KEY) || 'null'); if (o && o.id && o.key && o.d) z = o; if (z && !z.d.t) z.d.t = {}; } catch (_) { /* unreadable: not connected */ }
   }
   function keep() { if (z) try { localStorage.setItem(SYNC_KEY, JSON.stringify(z)); } catch (_) { /* storage full or blocked */ } }
+  const clock = () => Date.now() + (z ? z.off : 0);           // the time of the sheet, if this device's clock is wrong
   const todo = () => (z ? Object.values(z.d).reduce((n, o) => n + Object.keys(o).length, 0) + Object.keys(z.wipe).length : 0);
   function mark(kind, id) { z.lu = Math.max(Date.now() + z.off, z.lu + 1); z.d[kind][id] = z.lu; }
 
@@ -3765,6 +3907,13 @@ const Sync = (() => {
     }
     for (const [id, t] of Object.entries(store.badges)) if (z.kb[id] !== t) { z.kb[id] = t; mark('b', id); hit = true; }
     if (hit) { keep(); kick(state.complete ? 1500 : MIN); }
+  }
+  /* A text was used or removed */
+  function text(x) { if (!z) return; z.d.t[x.id] = x.t; keep(); kick(x.gone ? 1500 : MIN); }
+  function textsNote() {
+    return !z ? 'The list is kept in this browser. The cloud button at the top shares it between your devices.'
+      : z.at && !z.txt ? 'The list is not shared yet: the script in your Google Sheet has to be updated once. The cloud button at the top shows how.'
+      : 'The list is shared between your devices through your Google Sheet.';
   }
   /* The letter statistics of one session were reset */
   function emptied(s) {
@@ -3788,8 +3937,9 @@ const Sync = (() => {
   }
 
   function outgoing() {
-    const lists = { p: new Map(store.progress.map(x => [x.id, x])), l: new Map(store.sessions.map(x => [x.id, x])) }, out = { p: [], l: [], b: [] };
-    for (const kind of ['p', 'l', 'b']) for (const [id, u] of Object.entries(z.d[kind])) {
+    const lists = { p: new Map(store.progress.map(x => [x.id, x])), l: new Map(store.sessions.map(x => [x.id, x])) }, out = { p: [], l: [], b: [], t: [] };
+    lists.t = new Map(Texts.all().map(x => [x.id, x]));
+    for (const kind of ['p', 'l', 'b', 't']) for (const [id, u] of Object.entries(z.d[kind])) {
       let d;
       if (kind === 'b') d = store.badges[id] && { t: store.badges[id], name: (BADGES.find(b => b.id === id) || { name: id }).name };
       else if (kind === 'l' && z.x[id]) d = { t: z.x[id], att: {}, miss: {} };
@@ -3855,7 +4005,7 @@ const Sync = (() => {
 
   function apply(j, sent) {
     adoptStore();                                             // another window of the app may have saved in the meantime
-    for (const kind of ['p', 'l', 'b']) for (const [id, u] of Object.entries(sent.d[kind])) if (z.d[kind][id] === u) {
+    for (const kind of ['p', 'l', 'b', 't']) for (const [id, u] of Object.entries(sent.d[kind])) if (z.d[kind][id] === u) {
       delete z.d[kind][id];
       if (kind === 'l') { delete z.x[id]; if (z.arc && z.arc.id === id) z.arc = null; }
     }
@@ -3926,6 +4076,8 @@ const Sync = (() => {
       store.badges[id] = z.kb[id] = x.t;
     }
 
+    applyTexts(j);
+
     z.uid = j.uid; z.rev = j.rev; z.w = { p: j.wipe.p.rev, l: j.wipe.l.rev };
     if (j.full) z.fullAt = Date.now(); else if (needFull) z.fullAt = 0;
     if (!hit) { saveStore(true); return; }
@@ -3937,19 +4089,35 @@ const Sync = (() => {
     saveStore(true);
   }
 
+  function applyTexts(j) {
+    if (!j.items.t) { z.txt = false; return; }                // the script in the sheet is from before the recent texts
+    if (j.full) z.txt = true; else if (!z.txt) again = 'full';   // it has just been updated: compare everything once
+    const got = received(j.items.t, () => true), before = Texts.all(), list = new Map(before.map(x => [x.id, x]));
+    for (const [id, d] of got) {
+      const had = list.get(id), x = d.gone ? { id, t: d.t, gone: true } : { id, t: d.t, mode: d.mode === 'auto' ? 'auto' : 'manual', text: d.text };
+      if (z.d.t[id] || !Texts.valid(x)) continue;
+      if (had && had.t > x.t && had.t <= clock()) { z.d.t[id] = had.t; continue; }   // used in another window: the sheet is behind
+      list.set(id, x);
+    }
+    const after = Texts.trim([...list.values()]);
+    if (j.full) for (const x of after) if (!got.has(x.id)) z.d.t[x.id] = x.t;
+    if (JSON.stringify(after) !== JSON.stringify(before) && Texts.save(after)) Texts.arrived();
+  }
+
   /* ---------- connecting ---------- */
   function connect(id, key) {
-    z = { id, key, uid: '', rev: 0, w: {}, wipe: {}, d: { p: {}, l: {}, b: {} }, x: {}, kb: {}, arc: null, lu: 0, off: 0, at: 0, fullAt: 0, err: '' };
+    z = { id, key, uid: '', rev: 0, w: {}, wipe: {}, d: { p: {}, l: {}, b: {}, t: {} }, x: {}, kb: {}, arc: null, txt: false, lu: 0, off: 0, at: 0, fullAt: 0, err: '' };
     seen = { p: '', l: '' };
     for (const p of store.progress) z.d.p[p.id] = tsOf(p) || 1;
     for (const s of store.sessions) z.d.l[s.id] = s.t || 1;
+    for (const x of Texts.all()) z.d.t[x.id] = x.t;
     keep();
     saveStore(true);
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     run(true);
   }
   function disconnect() {
-    if (!window.confirm((todo() ? 'Some results have not been sent yet. ' : '') + 'Disconnect this device? The results stay on this device, and the sheet stays as it is.')) return;
+    if (!window.confirm((todo() ? 'Some changes have not been sent yet. ' : '') + 'Disconnect this device? The results and texts stay on this device, and the sheet stays as it is.')) return;
     z = null; clearTimeout(timer); timer = 0;
     try { localStorage.removeItem(SYNC_KEY); } catch (_) { /* storage blocked */ }
     paint();
@@ -3982,7 +4150,7 @@ const Sync = (() => {
       body.replaceChildren(
         mk('p', null, offer
           ? (z ? 'This link connects the device to a different sheet.' : 'Connect this device to your Google Sheet?') + ' The results on this device are added to those in the sheet. Continue only if the link comes from your own sheet.'
-          : 'Keep statistics, progress and badges together for all your devices, in a Google Sheet of yours. The results on this device are added to it. Nothing is replaced.'),
+          : 'Keep statistics, progress, badges and your recent texts together for all your devices, in a Google Sheet of yours. The results on this device are added to it. Nothing is replaced.'),
         input, message, row(button('Connect', go, 'primary'), button('Cancel', () => box.close())), foot);
       offer = '';
       return;
@@ -3996,8 +4164,15 @@ const Sync = (() => {
       mk('p', z.err ? 'help' : null, running ? 'Syncing…' : z.err || 'This device is connected.'),
       mk('p', 'note', (z.at ? `Last synced ${when(z.at)}.` : 'Not synced yet.') + (n ? ` ${n} change${n === 1 ? ' is' : 's are'} waiting to be sent.` : '') +
         ` Sessions in total: ${num(store.progress.length)}.`),
+      ...(z.at && !z.txt && !z.err ? [updateNote()] : []),
       row(...buttons),
-      mk('p', 'note', 'Open the copied link on the other device. Keep it private: whoever has it can read and change your results.'));
+      mk('p', 'note', 'Open the copied link on the other device. Keep it private: whoever has it can read and change your results and texts.'));
+  }
+  function updateNote() {
+    const p = mk('p', 'help', 'Your recent texts are not shared yet: the script in your sheet has to be updated once. '), a = mk('a', null, 'How to update it');
+    a.href = HELP_URL.replace('#readme', '#update-the-script'); a.target = '_blank'; a.rel = 'noopener';
+    p.append(a);
+    return p;
   }
   async function copy() {
     const link = APP_URL + '#sync=' + z.id + '.' + z.key;
@@ -4034,7 +4209,7 @@ const Sync = (() => {
       if (e.key === SYNC_KEY) { const had = z; load(); if (had && z && running && had.id === z.id && had.key === z.key) { Object.assign(had, z); z = had; } paint(); }
     });
   }
-  return { note, emptied, wiped, start, connected: () => !!z };
+  return { note, emptied, wiped, text, textsNote, clock, start, connected: () => !!z, refresh: () => { if (z && Date.now() - z.at > 10000) run(); } };
 })();
 
 /* ================= start ================= */
@@ -4060,7 +4235,7 @@ populateVoiceSelect();
 state.mode = loadMode();
 updateModeUI();
 if (state.mode === 'auto') loadGenerated();
-else { setOriginalText(''); restart(); }
+else Texts.reopen();
 showTab('practice');
 state.booting = false;
 saveStore(true);

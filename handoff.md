@@ -84,6 +84,15 @@ Hands overlay implementation (all in `hebrew-typing-trainer.html`):
 - Storage: `hebrew-typing-trainer.sync.v1` (connection, secret, unsent changes) and `.device.v1` (device name).
 - Tested with simulated devices and a simulated Google Sheet running the real script. Not yet tested with the real Google service.
 
+### Recent texts (December 2026)
+- Clock button `#textsBtn` above the original text opens `#textsDlg`: the last 20 texts, newest first. JS module `Texts`, before the settings dialog section. Storage: `hebrew-typing-trainer.texts.v1`.
+- Ingo's choices: pasted **and** Auto Suggest texts count together, and the app reopens the last text from its beginning.
+- A text counts from its first typed letter. The id is made from the text, so the same text is one entry on all devices, and typing it again moves it up.
+- In manual mode the app opens with the newest own text. If the first sync brings a newer one from another device, that one replaces it, as long as nothing was typed or changed. Auto Suggest mode still opens with new words. Choosing a text from the list also switches to its mode.
+- Synced as kind `t`, tab "Texts". A removed text stays as `gone: true` until 20 newer texts exist, so that all devices hear of it. The rule is in `Texts.trim` and in `trimTexts` in Code.gs: keep them the same.
+- A sheet with the script from before this feature still syncs everything else. `z.txt` is false then, and the sync window links to "Update the script" in the README. After the update the app notices by itself and sends its list.
+- Texts of more than about 45,000 characters are not kept (limit of a cell in Google Sheets).
+
 ## FILES IN THE PROJECT FOLDER
 - `hebrew-typing-trainer.html`: the app, latest version including the hands overlay (this is the file to continue from).
 - `hebrew-typing-trainer-HANDOVER_md.docx`: full requirements and decisions up to before the hands overlay (the hands overlay is not in it; see above).

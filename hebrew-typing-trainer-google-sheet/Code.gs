@@ -1,5 +1,5 @@
 /**
- * Hebrew Typing Trainer: keeps the results of all devices in this Google Sheet.
+ * Hebrew Typing Trainer: keeps the results and recent texts of all devices in this Google Sheet.
  * The app sends its changes to doPost and gets back what changed elsewhere.
  * How to set it up: see README.md in this folder. Run setup() once, then deploy as a web app.
  *
@@ -10,9 +10,10 @@ const APP_ID = 'hebrew-typing-trainer', CONNECT = 'Connect', DESCRIPTION = 'Fill
 /* The last four columns of every tab are hidden and belong to the script. "Data" is what counts:
    the columns before it only show it in a readable form. */
 const OWN = ['Data', 'Id', 'Changed', 'Revision'];
+const MAX_TEXTS = 20, MAX_ENTRIES = 100;
 const DATE = 'yyyy-mm-dd hh:mm', TEXT = '@', INT = '#,##0';
 
-/* p = progress (one row per text), l = letter statistics (one row per text), b = badges */
+/* p = progress (one row per text), l = letter statistics (one row per text), b = badges, t = recent texts (the last 20) */
 const TABS = {
   p: { name: 'Sessions', clean: cleanSession,
     cols: [['Started', DATE, 130], ['Device', TEXT, 130], ['Mode', TEXT, 90], ['Letters typed', INT, 100], ['Wrong', INT, 70], ['Accuracy', '0%', 80],
@@ -25,7 +26,10 @@ const TABS = {
       sum(Object.values(d.att)), sum(Object.values(d.miss).map(m => m.n)), lit(worst(d.miss))] },
   b: { name: 'Badges', clean: cleanBadge,
     cols: [['Badge', TEXT, 160], ['Earned', DATE, 130], ['Device', TEXT, 130]],
-    show: d => [lit(d.name), day(d.t), lit(d.dev)] }
+    show: d => [lit(d.name), day(d.t), lit(d.dev)] },
+  t: { name: 'Texts', clean: cleanText, later: true,
+    cols: [['Last used', DATE, 130], ['Device', TEXT, 130], ['Kind', TEXT, 100], ['Text', TEXT, 600]],
+    show: d => [day(d.t), lit(d.dev), d.gone ? 'Removed' : d.mode === 'auto' ? 'Auto Suggest' : 'Own text', d.gone ? '' : lit((d.text || '').slice(0, 300).replace(/\s+/g, ' '))] }
 };
 
 /* ── Requests from the app ── */
@@ -69,22 +73,26 @@ function sync(q, props, now) {
     if (kind === 'p') wipe(tables.b, t);
   }
 
-  const sent = { p: new Set(), l: new Set(), b: new Set() };
+  const sent = {};
   for (const kind in TABS) {
+    sent[kind] = new Set();
     const table = tables[kind], items = q.items && Array.isArray(q.items[kind]) ? q.items[kind] : [];
     for (const it of items) {
       if (!it || typeof it.id !== 'string' || !/^[\w-]{1,60}$/.test(it.id)) continue;
       const d = TABS[kind].clean(it.d), u = Math.min(num(it.u), limit) || 1, row = table.byId.get(it.id);
       if (!d) continue;
+      if (kind === 't') d.t = u;
       sent[kind].add(it.id);
       if (!row) { d.dev = device; table.add({ id: it.id, u, d, dirty: true }); continue; }
       const had = table.data(row);
-      /* A badge keeps the earliest date. Everything else comes from one device only, so the later state counts. */
+      /* A badge keeps the earliest date. For everything else the later state counts:
+         results come from one device only, and a text moves up when it is used again. */
       if (kind === 'b' ? d.t >= had.t : u <= row.u) continue;
-      d.dev = kind === 'b' ? device : had.dev;
+      d.dev = kind === 'b' || kind === 't' ? device : had.dev;
       row.u = u;
       if (JSON.stringify(d) !== JSON.stringify(had)) { row.d = d; row.dirty = true; }
     }
+    if (kind === 't') trimTexts(table);
     if (writeTab(table, rev)) changed = true;
   }
   if (changed) {
@@ -135,9 +143,16 @@ function cleanBadge(d) {
   return d && num(d.t) ? { t: num(d.t), name: text(d.name, 60) } : null;
 }
 
+function cleanText(d) {
+  if (!d || !num(d.t)) return null;
+  if (d.gone) return { t: num(d.t), gone: true };
+  const o = { t: num(d.t), mode: d.mode === 'auto' ? 'auto' : 'manual', text: typeof d.text === 'string' ? d.text : '' };
+  return o.text && JSON.stringify(o).length < 49000 ? o : null;
+}
+
 /* ── Reading and writing the tabs ── */
 function readTab(book, kind) {
-  const spec = TABS[kind], sheet = book.getSheetByName(spec.name);
+  const spec = TABS[kind], sheet = book.getSheetByName(spec.name) || (spec.later ? prepareTab(book, spec, Object.keys(TABS).indexOf(kind)) : null);
   if (!sheet) throw new Error('The tab "' + spec.name + '" is missing. Run setup again.');
   const at = spec.cols.length + 1, last = sheet.getLastRow(), table = { spec, sheet, at, rows: [], byId: new Map(), rev: 0, clear: false };
   table.add = r => { table.rows.push(r); table.byId.set(r.id, r); };
@@ -162,6 +177,22 @@ function readTab(book, kind) {
 function wipe(table, t) {
   table.load(table.rows);
   const stay = table.rows.filter(r => r.d.t > t);
+  if (stay.length === table.rows.length) return;
+  table.rows = []; table.byId.clear(); table.clear = true;
+  for (const r of stay) table.add(r);
+}
+
+/* Everything older than the 20th text goes. A removed text stays until then, so that every device hears of it. The app has the same rule. */
+function trimTexts(table) {
+  if (table.rows.length <= MAX_TEXTS) return;
+  table.load(table.rows);
+  const stay = [];
+  let n = 0;
+  for (const r of table.rows.slice().sort((a, b) => b.d.t - a.d.t)) {
+    if (n === MAX_TEXTS || stay.length === MAX_ENTRIES) break;
+    stay.push(r);
+    if (!r.d.gone) n++;
+  }
   if (stay.length === table.rows.length) return;
   table.rows = []; table.byId.clear(); table.clear = true;
   for (const r of stay) table.add(r);
@@ -216,18 +247,22 @@ function setup() {
   if (!props.getProperty('KEY')) props.setProperty('KEY', secret());
   if (!props.getProperty('UID')) props.setProperty('UID', Utilities.getUuid());
 
-  Object.values(TABS).forEach((spec, i) => {
-    const s = book.getSheetByName(spec.name) || book.insertSheet(spec.name, i), shown = spec.cols.length, width = shown + OWN.length;
-    if (s.getMaxColumns() < width) s.insertColumnsAfter(s.getMaxColumns(), width - s.getMaxColumns());
-    const formats = [...spec.cols.map(c => c[1]), TEXT, TEXT, '0', '0'], n = s.getMaxRows() - 1;
-    s.getRange(1, 1, 1, width).setValues([[...spec.cols.map(c => c[0]), ...OWN]]).setFontWeight('bold');
-    s.setFrozenRows(1);
-    formats.forEach((f, c) => s.getRange(2, c + 1, n, 1).setNumberFormat(f));
-    spec.cols.forEach((c, j) => s.setColumnWidth(j + 1, c[2]));
-    s.hideColumns(shown + 1, OWN.length);
-    if (!s.getProtections(SpreadsheetApp.ProtectionType.SHEET).length) s.protect().setDescription(DESCRIPTION).setWarningOnly(true);
-  });
+  Object.values(TABS).forEach((spec, i) => prepareTab(book, spec, i));
   showConnect(book, props);
+}
+
+/* A tab that came with a later version of this script (later: true) is also made at the first sync, without running setup again */
+function prepareTab(book, spec, i) {
+  const s = book.getSheetByName(spec.name) || book.insertSheet(spec.name, i), shown = spec.cols.length, width = shown + OWN.length;
+  if (s.getMaxColumns() < width) s.insertColumnsAfter(s.getMaxColumns(), width - s.getMaxColumns());
+  const formats = [...spec.cols.map(c => c[1]), TEXT, TEXT, '0', '0'], n = s.getMaxRows() - 1;
+  s.getRange(1, 1, 1, width).setValues([[...spec.cols.map(c => c[0]), ...OWN]]).setFontWeight('bold');
+  s.setFrozenRows(1);
+  formats.forEach((f, c) => s.getRange(2, c + 1, n, 1).setNumberFormat(f));
+  spec.cols.forEach((c, j) => s.setColumnWidth(j + 1, c[2]));
+  s.hideColumns(shown + 1, OWN.length);
+  if (!s.getProtections(SpreadsheetApp.ProtectionType.SHEET).length) s.protect().setDescription(DESCRIPTION).setWarningOnly(true);
+  return s;
 }
 
 /* Run this if the link got into the wrong hands: the old link stops working, and every device has to connect again. */
@@ -238,7 +273,7 @@ function newKey() {
 }
 function secret() { return (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '').slice(0, 40); }
 function showConnect(book, props) {
-  const s = book.getSheetByName(CONNECT) || book.insertSheet(CONNECT, 3);
+  const s = book.getSheetByName(CONNECT) || book.insertSheet(CONNECT, Object.keys(TABS).length);
   s.setColumnWidth(1, 220); s.setColumnWidth(2, 720);
   s.getRange('A1:A4').setValues([['Connect a device'], ['1. Web app address'], ['2. Secret key'], ['3. Link for your devices']]);
   s.getRange('A1').setFontWeight('bold');
