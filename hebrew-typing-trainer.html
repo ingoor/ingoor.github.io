@@ -4027,8 +4027,11 @@ const Sync = (() => {
     offer = APP_URL + m[0].trim(); show();
   }
 
-  function start() {
-    load(); paint(); fromLink(); run();
+  /* corrected: ids of progress entries that were changed while the app started */
+  function start(corrected) {
+    load();
+    if (z && corrected.length) { for (const id of corrected) mark('p', id); keep(); }
+    paint(); fromLink(); run();
     window.addEventListener('hashchange', fromLink);
     window.addEventListener('online', () => run());
     document.addEventListener('visibilitychange', () => {
@@ -4073,8 +4076,13 @@ if (state.mode === 'auto') loadGenerated();
 else { setOriginalText(''); restart(); }
 showTab('practice');
 state.booting = false;
+/* Before December 2026 the timer ran on when nobody was typing. Take out what was counted after the last key of a session.
+   Each device corrects its own sessions and sends them to the others. */
+const corrected = store.progress.filter(p => p.ms && p.last && p.t && (!p.dev || p.dev === thisDevice()) && p.ms > p.last - p.t + IDLE_MS + 1000);
+for (const p of corrected) p.ms = Math.max(0, p.last - p.t);
+if (corrected.length) renderProgress({ silent: true });
 saveStore(true);
-Sync.start();
+Sync.start(corrected.map(p => p.id));
 })();
 </script>
 </body>
